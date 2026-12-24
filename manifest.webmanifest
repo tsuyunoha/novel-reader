@@ -2,7 +2,7 @@
   "id": "./",
   "name": "輕小說閱讀器",
   "short_name": "輕小說",
-  "description": "輕小說閱讀器，有 AI 翻譯功能。資料只存在自己的裝置和自己的 GitHub。",
+  "description": "輕小說閱讀器，附帶 AI 翻譯生肉（日文原文）功能。資料只存在自己的裝置和自己的 GitHub。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",
