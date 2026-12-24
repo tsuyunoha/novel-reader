@@ -74,7 +74,7 @@ export function showPreferences(open) {
   if (open) for (const name of imported) register(name).catch(() => {}); // 按鈕上的名稱用字型本身顯示
 }
 
-// 還原備份：這台裝置還沒調整過設定時，才使用備份裡的設定。語言和畫面大小有關的設定不帶過來
+// 匯入全部小說：這台裝置還沒調整過設定時，才使用檔案裡的設定。語言和畫面大小有關的設定不帶過來
 export function adoptSettings({ bold, font, theme }) {
   if (!localStorage.getItem("reading")) change({ bold, font, theme });
 }

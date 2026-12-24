@@ -33,7 +33,7 @@ export async function create(preferences) {
   const books = library.listBooks().flatMap(({ id }) => library.exportFiles(id).files.map(([path, text]) => [`書庫/${path}`, text]));
   const files = zipTexts([...books, ...drafts.exportFiles(), [PREFERENCES, JSON.stringify(preferences, null, 2)]]);
   for (const name of await fonts.listFonts()) files.push([`${FONTS}/${name}`, [new Uint8Array(await fonts.readFont(name)), { level: 0 }]]);
-  return { name: `小說備份_${timeName().slice(0, 13)}.zip`, content: zip(files), mark: contents() };
+  return { name: `小說匯出_${timeName().slice(0, 13)}.zip`, content: zip(files), mark: contents() };
 }
 
 // 提醒備份
@@ -96,7 +96,7 @@ export async function restore(sources) {
   }
   // 依檔案所在的位置分類，不管外面多包了幾層資料夾
   const books = files.filter(([path]) => path.split("/").at(-1) === library.INFO).map(([path]) => path.slice(0, -library.INFO.length));
-  if (!books.length) throw new UserError("裡面沒有找到小說。請選擇備份的 zip 檔，或 Windows 版的「書庫」資料夾。");
+  if (!books.length) throw new UserError("裡面沒有找到小說。請選擇之前匯出的 zip 檔，或 Windows 版的「書庫」資料夾。");
   const inside = (folder) => new Map(files.filter(([path]) => path.startsWith(folder) && path.endsWith(".md")).map(([path, bytes]) => [path.slice(folder.length), readText(bytes)]));
   const named = (folder) => files.flatMap(([path, bytes]) => (path.split("/").at(-2) === folder ? [[path.split("/").at(-1), bytes]] : []));
 

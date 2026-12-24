@@ -99,7 +99,7 @@
     <div class="tabs">
       <a href="#add">AI 翻譯</a>
       <a href="#paste">貼上譯文</a>
-      <a href="#backup">同步與備份</a>
+      <a href="#backup">同步與匯出</a>
       <a href="#help">怎麼用</a>
       <a href="#download">如何下載</a>
     </div>
@@ -144,7 +144,7 @@
           <datalist id="models"><option value="gemini-3.6-flash"><option value="gemini-3.5-flash-lite"><option value="gemini-3.8-flash"></datalist>
           <label for="key">API 金鑰</label>
           <input id="key" type="password" autocomplete="off">
-          <p class="hint">金鑰只存在這台裝置，不會放進備份。</p>
+          <p class="hint">金鑰只存在這台裝置，不會放進匯出的檔案。</p>
           <details id="key-guide">
             <summary>怎麼拿到免費的 Gemini 金鑰？</summary>
             <div class="key-steps"></div>
@@ -198,6 +198,7 @@
   </section>
 
   <section id="view-paste" hidden>
+    <p>可以先用其他 AI（例如 ChatGPT 或 Claude）自己翻譯，再把很多話一次貼到這裡，會自動分成一話一話。</p>
     <label for="paste-book">存進哪一部小說</label>
     <select id="paste-book"></select>
     <div id="new-book">
@@ -208,9 +209,9 @@
     </div>
     <div class="drop">
       <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
-      <p class="for-keys">複製翻譯好的內容，在這裡按 Ctrl+V。可以一次貼很多話，會自動分開，不用 AI 重新翻譯。一段日文、一段中文的內容會只留下中文。</p>
+      <p class="for-keys">複製翻好的內容，在這裡按 Ctrl+V。一段日文、一段中文的內容會只留下中文。</p>
       <button type="button" class="primary paste-button for-touch">貼上</button>
-      <p class="for-touch">複製翻譯好的內容，在這裡按「貼上」。可以一次貼很多話，會自動分開，不用 AI 重新翻譯。一段日文、一段中文的內容會只留下中文。</p>
+      <p class="for-touch">複製翻好的內容，在這裡按「貼上」。一段日文、一段中文的內容會只留下中文。</p>
       <button type="button" id="choose-files">選擇 txt、md 檔（可多選）</button>
       <input id="text-files" type="file" accept=".txt,.md" multiple hidden>
     </div>
@@ -260,7 +261,7 @@
         <p id="sync-status" role="status"></p>
         <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
         <div id="sync-code" hidden>
-          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與備份」按「拍 QR 碼連接」。</p>
+          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與匯出」按「拍 QR 碼連接」。</p>
           <div id="sync-qr"></div>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
           <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
@@ -269,29 +270,18 @@
       <p class="promise"><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p>
     </section>
     <section class="card">
-      <h2>備份</h2>
-      <p>把全部小說、譯名和閱讀進度存成一個檔案，可以放到 iCloud、Google 雲端硬碟或別的裝置。</p>
+      <h2>匯出全部小說</h2>
+      <p>把書庫存成一個檔案，由您自己保管，例如放到 iCloud 或 Google 雲端硬碟。這裡不會自動幫您備份，要自動保存請用上面的「自動同步」。</p>
       <p id="backup-status" class="hint"></p>
-      <button class="primary" id="backup">備份全部小說</button>
+      <button class="primary" id="backup">匯出全部小說</button>
     </section>
     <section class="card">
-      <h2>還原，或從別的裝置搬過來</h2>
-      <p>選擇備份檔。已經有的小說會合併，同一話的譯文不同時兩份都會留著，較新的當主要版本。</p>
-      <div class="row"><button class="primary" id="restore">選擇備份檔</button><button id="restore-folder">選擇 Windows 版的「書庫」資料夾</button></div>
+      <h2>匯入小說</h2>
+      <p>選擇之前匯出的檔案，裡面的小說就會加進這台裝置。換手機或電腦時，可以這樣搬過去。原本的譯文都會留著。</p>
+      <div class="row"><button class="primary" id="restore">選擇匯出的檔案</button><button id="restore-folder">選擇 Windows 版的「書庫」資料夾</button></div>
       <input id="restore-file" type="file" accept=".zip,application/zip" hidden>
       <input id="restore-files" type="file" webkitdirectory hidden>
     </section>
-    <form id="export-form" class="card">
-      <h2>匯出或刪除一部小說</h2>
-      <label for="export-book">小說</label>
-      <select id="export-book" required></select>
-      <label for="export-type">格式</label>
-      <select id="export-type">
-        <option value="zip">zip：可以再匯入</option>
-        <option value="md">單一 md 檔：全部章節合在一起，方便閱讀</option>
-      </select>
-      <div class="row"><button class="primary">匯出</button><button type="button" id="remove-book">刪除這部小說</button></div>
-    </form>
   </section>
 
   <section id="view-download" hidden>
@@ -383,7 +373,7 @@
     <details><summary>角色名字翻得不對，或前後不一樣？</summary><p>在書名下面的「名詞對照表」修改，按「儲存」後，可以一起更新已經翻好的章節。</p></details>
     <details><summary>「AI 設定」右邊的電池是什麼？</summary><p>估計今天還能免費翻譯幾次。用完後會改用較低階的模型，隔天會重新計算。</p></details>
     <details><summary>已經有別處翻好的譯文？</summary><p>到「貼上譯文」一次貼上，或選擇 txt、md 檔，會自動分成一話一話。</p></details>
-    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「同步與備份」打開自動同步，每台裝置就會有相同的書庫和閱讀進度。也可以存成一個檔案，在另一台裝置用「選擇備份檔」讀取。</p></details>
+    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「同步與匯出」打開自動同步，每台裝置就會有相同的書庫和閱讀進度。也可以按「匯出全部小說」存成一個檔案，再到另一台裝置匯入。</p></details>
     <details><summary>可以用滑的嗎？</summary><p>可以。在「新增與管理」左右滑會換到隔壁的分頁；閱讀時往右滑會打開書庫，往左滑會收起來。</p><p class="for-keys">用滑鼠時，按住左右拖曳就好。想選取文字的話，按住一下再拖。</p></details>
     <details><summary>怎麼調整字型、大小和顏色？</summary><p>按左側右上角的齒輪，可以改字型、字體大小、每行字數和主題。</p><p class="for-keys">閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。</p></details>
     <details><summary>沒有網路時可以看嗎？</summary><p>可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。</p></details>
@@ -435,6 +425,15 @@
   <details id="rename-details"><summary>會更新的章節</summary><ul id="rename-chapters"></ul></details>
   <p id="rename-skipped" class="hint"></p>
   <div class="row"><button id="rename-close">先不要更新</button><button class="primary" id="rename-apply">確認更新</button></div>
+</dialog>
+
+<dialog id="export-dialog" aria-labelledby="export-title">
+  <h2 id="export-title"></h2>
+  <div class="export-types">
+    <button class="primary" value="zip">可以再匯入的檔案（zip）</button>
+    <button value="md">方便閱讀的文字檔（md）</button>
+  </div>
+  <div class="row"><button id="export-close">關閉</button></div>
 </dialog>
 
 <dialog id="busy" aria-labelledby="busy-title">

@@ -1,7 +1,7 @@
 import { locale, t, translateMessage } from "./i18n.js";
 import { api } from "./api.js";
 import { showDownload, startApp } from "./app.js";
-import { showBackup, showReminder, startBackup } from "./backup.js";
+import { askExport, removeBook, showBackup, showReminder, startBackup } from "./backup.js";
 import { $, element } from "./dom.js";
 import { isNarrow } from "./device.js";
 import { createBatch } from "./batch.js";
@@ -94,7 +94,9 @@ async function refresh() {
       element("a", { href: `#numbers/${book.id}`, textContent: t("更正話數") }),
       book.id.startsWith("n")
         ? element("a", { href: bookUrl(book.id), target: "_blank", rel: "noreferrer", textContent: t("原文 ↗"), title: t("打開原網站。要更換時，按「更正話數」修改網址") })
-        : element("a", { href: `#numbers/${book.id}`, textContent: t("設定原文"), title: t("還沒有設定原網站的網址") }));
+        : element("a", { href: `#numbers/${book.id}`, textContent: t("設定原文"), title: t("還沒有設定原網站的網址") }),
+      element("button", { type: "button", textContent: t("匯出"), onclick: () => askExport(book) }),
+      element("button", { type: "button", textContent: t("刪除"), onclick: guard(() => remove(book)) }));
     return element("details", { className: "book", open: !currentBook || book.id === currentBook },
       element("summary", { title: t("{0}／{1}\n書名來源：{2}", book.original_title, book.author, translateMessage(book.source)) },
         element("span", { className: "book-icon", ariaHidden: "true" }),
@@ -105,6 +107,17 @@ async function refresh() {
   // 章節很多時，讓目前這一話留在看得到的位置
   $("books").querySelector("[aria-current]")?.scrollIntoView({ block: "nearest" });
   if (!state.books.length) $("books").append(element("p", { className: "hint", textContent: t("書庫還是空的。") }));
+}
+
+async function remove(book) {
+  if (!await removeBook(book)) return;
+  // 正在看的就是這一部時，換到別的畫面
+  if (location.hash.slice(1).split("/").includes(book.id)) {
+    $("view-read").hidden = true; // 不要再記住讀到哪裡
+    history.replaceState(null, "", state.books.length > 1 ? "#add" : "#backup");
+  }
+  await route();
+  toast(t("已刪除《{0}》。", book.title));
 }
 
 // 閱讀
@@ -449,7 +462,7 @@ function showNext(items, titles) {
   for (const { book, no } of items) add(book, no);
   $("next-originals").hidden = !books.size;
   $("next-originals").querySelector("div").replaceChildren(...[...books].slice(0, 3).map(([id, no]) => element("a", {
-    className: "button", href: `${bookUrl(id)}${no + 1}/`, target: "_blank", rel: "noreferrer", textContent: t("《{0}》第 {1} 話 ↗", findBook(id)?.title ?? titles[id] ?? id, no + 1),
+    className: "button", href: `${bookUrl(id)}${no + 1}/`, target: "_blank", rel: "noreferrer", textContent: t("《{0}》 ↗", findBook(id)?.title ?? titles[id] ?? id),
     onclick: () => { if (findBook(id)) lastBook = id; }, // 只複製到內文、看不出是哪部小說時，預設選這一部
   })));
   hideFinished([...books].slice(0, 3));
@@ -702,7 +715,7 @@ async function openSaved({ book, no }, count) {
   toast(t("已存入 {0} 話。", count));
 }
 
-// 還原備份之後，回到最近讀的地方
+// 匯入之後，回到最近讀的地方
 async function finishRestoring(books) {
   reading = loadLastPlace();
   await route();
@@ -720,7 +733,7 @@ document.addEventListener("visibilitychange", () => { isUsed = false; });
 async function showSynced({ books, place }) {
   if (books.length) {
     await refresh();
-    if (!$("view-backup").hidden) await showBackup(state.books, lastBook);
+    if (!$("view-backup").hidden) await showBackup(state.books);
     const [id, no] = location.hash.slice(1).split("/");
     if (!$("view-read").hidden && books.includes(id)) {
       const isKept = findBook(id)?.chapters.some((chapter) => chapter.no === Number(no));
@@ -799,7 +812,7 @@ const route = guard(async () => {
     showAi();
     await showDrafts();
   }
-  if (view === "backup") await showBackup(state.books, lastBook);
+  if (view === "backup") await showBackup(state.books);
   if (view === "download") await showDownload();
   showGuide();
   const isManaging = manageViews.includes(view);
@@ -843,7 +856,7 @@ startGlossary({ guard, toast, startQueue, refresh });
 startUsage();
 startSwipe({ go, setNav });
 startGrab(toast);
-startBackup({ guard, toast, onRestored: finishRestoring, onRemoved: route });
+startBackup({ guard, toast, onRestored: finishRestoring });
 await startApp();
 state = await api.readState();
 await startPreferences(); // 字型載入後才排版，才能準確回到上次讀的地方

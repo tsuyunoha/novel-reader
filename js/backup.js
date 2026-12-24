@@ -1,8 +1,8 @@
-// 備份：全部備份、還原、匯出或刪除一部小說，以及太久沒備份的提醒
+// 匯出全部、匯入、匯出或刪除一部小說，以及太久沒匯出的提醒
 import { t } from "./i18n.js";
 import { api } from "./api.js";
 import { isTouch } from "./device.js";
-import { $, element } from "./dom.js";
+import { $ } from "./dom.js";
 import { saveFile } from "./files.js";
 import { adoptSettings } from "./preferences.js";
 import { isSyncing } from "./sync.js";
@@ -10,15 +10,13 @@ import { isSyncing } from "./sync.js";
 export async function showReminder() {
   const { days, isDue } = await api.readBackupStatus();
   $("backup-reminder").hidden = !isDue || isSyncing(); // 自動同步時已經有另一份
-  $("backup-reminder").textContent = days === null ? t("小說只存在這台裝置，按這裡設定免費同步") : t("已經 {0} 天沒有備份，按這裡備份", days);
+  $("backup-reminder").textContent = days === null ? t("小說只存在這台裝置，按這裡設定免費同步") : t("已經 {0} 天沒有匯出小說，按這裡存一份", days);
 }
 
-export async function showBackup(books, selected) {
+export async function showBackup(books) {
   const { days } = await api.readBackupStatus();
-  $("backup-status").textContent = days === null ? t("還沒有備份過。") : days ? t("上次備份是 {0} 天前。", days) : t("今天已經備份過。");
+  $("backup-status").textContent = days === null ? t("還沒有匯出過。") : days ? t("上次匯出是 {0} 天前。", days) : t("今天已經匯出過。");
   $("backup").disabled = !books.length;
-  $("export-book").replaceChildren(...books.map((book) => element("option", { value: book.id, textContent: book.title, selected: book.id === selected })));
-  $("export-form").hidden = !books.length;
 }
 
 // 較新的閱讀位置才採用
@@ -27,7 +25,7 @@ function adoptPlace(place) {
   if (place && (place.time ?? 0) > (current.time ?? 0)) localStorage.setItem("last-read", JSON.stringify(place));
 }
 
-export function startBackup({ guard, toast, onRestored, onRemoved }) {
+export function startBackup({ guard, toast, onRestored }) {
   $("backup").onclick = guard(async () => {
     $("backup").disabled = true;
     try {
@@ -37,9 +35,9 @@ export function startBackup({ guard, toast, onRestored, onRemoved }) {
       });
       if (!await saveFile(backup)) return;
       await api.markBackup(backup.mark);
-      toast(t("已備份成「{0}」。", backup.name));
+      toast(t("已匯出成「{0}」。", backup.name));
       await showReminder();
-      $("backup-status").textContent = t("今天已經備份過。");
+      $("backup-status").textContent = t("今天已經匯出過。");
     } finally {
       $("backup").disabled = false;
     }
@@ -62,15 +60,29 @@ export function startBackup({ guard, toast, onRestored, onRemoved }) {
   $("restore-folder").hidden = isTouch;
   $("restore-file").onchange = $("restore-files").onchange = restore;
 
-  $("export-form").onsubmit = guard(async (event) => {
-    event.preventDefault();
-    await saveFile(await api.exportBook($("export-book").value, $("export-type").value));
-  });
-  $("remove-book").onclick = guard(async () => {
-    const title = $("export-book").selectedOptions[0].textContent;
-    if (!confirm(t("要刪除《{0}》的全部章節和名詞對照表嗎？刪除後無法復原。", title))) return;
-    await api.removeBook($("export-book").value);
-    await onRemoved();
-    toast(t("已刪除《{0}》。", title));
-  });
+  $("export-close").onclick = () => $("export-dialog").close();
+  for (const button of $("export-dialog").querySelectorAll("[value]")) {
+    button.onclick = guard(async () => {
+      $("export-dialog").close();
+      await saveFile(await api.exportBook(exported, button.value));
+    });
+  }
+}
+
+// 書名下面的「匯出」和「刪除」
+
+let exported = ""; // 正在選格式的小說
+
+export function askExport({ id, title }) {
+  exported = id;
+  $("export-title").textContent = t("匯出《{0}》", title);
+  $("export-dialog").showModal();
+}
+
+// 回傳有沒有刪除
+export async function removeBook({ id, title }) {
+  const question = isSyncing() ? t("要刪除《{0}》的全部章節和名詞對照表嗎？其他同步的裝置也會一起刪除，無法復原。", title) : t("要刪除《{0}》的全部章節和名詞對照表嗎？刪除後無法復原。", title);
+  if (!confirm(question)) return false;
+  await api.removeBook(id);
+  return true;
 }
