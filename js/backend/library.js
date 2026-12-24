@@ -8,6 +8,7 @@
 //     章節/舊版本/0001_舊版_20261223-203000_標題.md
 //
 // 會修改書庫的函式都要在 store.change() 裡呼叫。
+import { volumePlace } from "../split.js";
 import { UserError } from "./errors.js";
 import * as store from "./store.js";
 import { escapeRegExp, splitLines, timeName, timeText } from "./text.js";
@@ -32,6 +33,9 @@ const OLD_FILE = /^(\d{4,})_舊版_(\d{8}-\d{6}(?:-\d+)?)_.*\.md$/;
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const pad = (number) => String(number).padStart(4, "0");
 const siteUrl = (ncode, number) => (ncode.startsWith("n") ? `https://ncode.syosetu.com/${ncode}/${number ? `${number}/` : ""}` : "");
+
+// 照卷數排的章節不是從原網站來的，沒有對應的網頁
+const chapterUrl = (ncode, no, title) => (volumePlace({ no, title }) ? "" : siteUrl(ncode, no));
 
 export const safeName = (text) =>
   [...text.replace(/[\\/:*?"<>|\x00-\x1f]/g, "")].slice(0, 60).join("").replace(/^[ .]+|[ .]+$/g, "") || "未命名";
@@ -175,7 +179,7 @@ export function saveChapter(ncode, number, chapter) {
   putChapter(bookFolder(ncode), number, formatChapter({
     title: chapter.title,
     fields: {
-      原文標題: chapter.original_title, 網址: siteUrl(ncode, number), 翻譯: chapter.model,
+      原文標題: chapter.original_title, 網址: chapterUrl(ncode, number, chapter.title), 翻譯: chapter.model,
       話數: CONFIRMED[chapter.origin] ?? UNCONFIRMED, [SAVED]: timeText(),
     },
     body: formatBody(chapter.lines),
@@ -245,7 +249,7 @@ export function moveChapters(ncode, moves) {
   const items = moves.map((move) => {
     const path = findFile(folder, move.no, move.version);
     const { title, fields, body } = readFile(path);
-    if (ncode.startsWith("n")) fields.網址 = siteUrl(ncode, move.to);
+    if (ncode.startsWith("n")) fields.網址 = chapterUrl(ncode, move.to, title);
     // 使用者填的話數可能有誤，所以留著原文標題和原網頁的話數，之後才能檢查
     if (!move.manual) fields.原文標題 = toc[move.to] ?? fields.原文標題 ?? "";
     const known = summary(path);
@@ -296,7 +300,7 @@ export function linkBook(book, ncode, novel) {
   for (const { no, path } of allFiles(folder)) {
     // 以前的話數沒有和這部作品對照過
     const file = readFile(path);
-    file.fields.網址 = siteUrl(ncode, no);
+    file.fields.網址 = chapterUrl(ncode, no, file.title);
     file.fields.話數 = UNCONFIRMED;
     delete file.fields[PAGE_NO];
     store.write(path, formatChapter(file));

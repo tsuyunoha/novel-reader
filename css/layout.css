@@ -134,6 +134,7 @@ summary { cursor: pointer; font-weight: 600; }
   font-size: .95rem;
   text-decoration: none;
 }
+.chapter span { min-width: 0; overflow-wrap: anywhere; }
 .chapter-no { flex: none; min-width: 1.8rem; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
 .chapter:hover { background: var(--paper); }
 .chapter[aria-current] { background: var(--paper); color: var(--accent); font-weight: 600; }
@@ -168,6 +169,12 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--acce
 
 /* 批次貼上的清單 */
 .batch { margin-top: 2rem; }
+.import-group > :is(label, input, .hint, .import-files, button) { margin-block: 0 .75rem; }
+.import-group .batch { margin-top: 1rem; }
+.import-files li { overflow-wrap: anywhere; }
+#view-import .card > ul { margin-bottom: 1.25rem; }
+#import-result { scroll-margin-top: 4.5rem; }
+#import-all { margin: 0 1.5rem 1.5rem; }
 .batch h2 { margin: 0; font-size: 1.1rem; }
 .batch [data-id="notes"] { padding-left: 1.25rem; }
 .batch [data-id="notes"]:empty, .problem:empty { display: none; }

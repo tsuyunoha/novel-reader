@@ -37,9 +37,16 @@ function estimate(number, extras, anchors) {
 }
 
 // episodes 是 {話數: 日文標題}。回傳每一話的 {no, origin}：
-//   page 複製的網頁寫明、toc 和目錄對上、manual 使用者填的、guess 推算
+//   page 複製的網頁寫明、toc 和目錄對上、manual 使用者填的、volume 依卷數、guess 推算
 // chapters 要依順序排好。current 是在書庫裡目前的話數，剛貼上的沒有
-export function matchToc(chapters, { episodes, serial, total }) {
+export function matchToc(chapters, toc) {
+  // 照卷數排的已經決定好位置，和原網站的話數無關
+  const isPlaced = (chapter) => Boolean(chapter.place) && !chapter.manual;
+  const others = matchEpisodes(chapters.filter((chapter) => !isPlaced(chapter)), toc);
+  return chapters.map((chapter) => (isPlaced(chapter) ? { no: chapter.place, origin: "volume" } : others.shift()));
+}
+
+function matchEpisodes(chapters, { episodes, serial, total }) {
   const rows = Object.entries(episodes).map(([no, title]) => ({ no: Number(no), key: normalize(title), number: headingNumber(title) }));
   const hasAllBefore = (no) => Array.from({ length: no - 1 }, (_, i) => i + 1).every((i) => episodes[i] !== undefined);
   const numbers = continuousNumbers(chapters);

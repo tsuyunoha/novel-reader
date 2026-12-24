@@ -1,10 +1,10 @@
 // 更正書庫裡已經存錯的話數
 import { t } from "./i18n.js";
 import { $, element } from "./dom.js";
-import { headingNumber } from "./split.js";
+import { headingNumber, volumePlace } from "./split.js";
 import { matchToc } from "./toc.js";
 
-const STATUS = { page: "已確認", toc: "已和目錄對照", guess: "依標題推算" };
+const STATUS = { page: "已確認", toc: "已和目錄對照", guess: "依標題推算", volume: "依卷數排列" };
 
 function toItem({ title, original }) {
   const number = headingNumber(title);
@@ -28,7 +28,7 @@ export function addEvidence(book, toc) {
 // 使用者填的話數也會檢查：對得上目錄就以目錄為準，對不上才照使用者填的
 function resolve(items, toc) {
   const toChapter = (item, manual) => ({
-    ...toItem(item), current: item.no, manual,
+    ...toItem(item), current: item.no, manual, place: volumePlace(item) ? item.no : undefined,
     page: item.sure === "manual" ? item.page_no ?? undefined : item.sure ? item.no : undefined,
   });
   const first = matchToc(items.map((item) => toChapter(item)), toc);
@@ -88,6 +88,7 @@ export function showNumbers(book, toc, onRemove) {
   });
   const describe = ({ chapter, found: { no, origin } }, number) => {
     if (!book.id.startsWith("n")) return "";
+    if (origin === "volume" && number === no) return t(STATUS.volume);
     if (number > (toc.total ?? Infinity)) return t("⚠ 原網站只有 {0} 話", toc.total);
     if (chapter.sure === "keep" && number === chapter.no) return t("照您填的");
     if (number !== chapter.no && origin !== "page" && origin !== "toc") return t("照您填的");

@@ -5,6 +5,7 @@ import * as drafts from "./drafts.js";
 import { UserError } from "./errors.js";
 import * as fonts from "./fonts.js";
 import { LANGUAGES } from "./languages.js";
+import { identifyBooks } from "./identify.js";
 import * as library from "./library.js";
 import { savePasted } from "./paste.js";
 import * as source from "./source.js";
@@ -37,6 +38,7 @@ const actions = {
     });
   },
   savePasted,
+  identifyBooks,
 
   readGlossary: library.readGlossary,
   updateGlossary: inChange(library.updateGlossary),

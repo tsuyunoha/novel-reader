@@ -2,6 +2,7 @@
 //
 // 備份檔是 zip，裡面和 Windows 版的資料夾相同：書庫/、待存入/、字型/，另外有 閱讀設定.json。不含 API 金鑰。
 // 還原時不會覆蓋任何譯文：同一話內容不同時，較新的當主要版本，另一份留成舊版本。
+import { decodeText } from "../decode.js";
 import { strFromU8, strToU8, unzipSync, zipSync } from "../vendor/fflate.js";
 import * as drafts from "./drafts.js";
 import { UserError } from "./errors.js";
@@ -64,7 +65,7 @@ export async function status() {
 function fixName(name) {
   if (!/[\x80-\xff]/.test(name) || /[^\x00-\xff]/.test(name)) return name;
   const bytes = Uint8Array.from(name, (char) => char.charCodeAt(0));
-  for (const encoding of ["utf-8", "big5"]) {
+  for (const encoding of ["utf-8", "big5", "gb18030"]) {
     try {
       return new TextDecoder(encoding, { fatal: true }).decode(bytes);
     } catch { /* 換下一種編碼 */ }
@@ -73,10 +74,13 @@ function fixName(name) {
 }
 
 const isUsed = (path) => /\.(md|json|ttf|otf|woff2?)$/i.test(path);
+// 可能是小說文字的檔案。檔名是亂碼時副檔名也可能不見，所以只排除確定不是文字的
+const isText = (path) => !/\/$|(?:^|\/)(?:\.|__MACOSX|mimetype$)|\.(?:json|ttf|otf|woff2?|jpe?g|png|gif|webp|bmp|svg|pdf|epub|mobi|azw3?|docx?|x?html?|css|js|opf|ncx|xml|exe|rar|7z|mp3|mp4|url|lnk)$/i.test(path);
+const isZip = (bytes) => bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
 
 function unzip(content) {
   try {
-    const files = unzipSync(new Uint8Array(content), { filter: ({ name }) => isUsed(name) });
+    const files = unzipSync(content, { filter: ({ name }) => isUsed(name) || isText(name) });
     return Object.entries(files).map(([name, bytes]) => [fixName(name).replaceAll("\\", "/"), bytes]);
   } catch {
     throw new UserError("這不是可以匯入的 zip 檔。");
@@ -85,18 +89,35 @@ function unzip(content) {
 
 const readText = (bytes) => strFromU8(bytes).replace(/^\ufeff/, "").replace(/\r\n/g, "\n");
 
-// sources 是使用者選的檔案：zip 檔，或整個資料夾裡的檔案。
-// 回傳 {books: 匯入了哪些小說, preferences: 閱讀設定（沒有時是 null）}
+// sources 是使用者選的檔案：zip 檔、txt 或 md 檔，或整個資料夾裡的檔案。檔案的種類看內容決定，不看檔名。
+// 回傳 {books: 匯入了哪些小說, preferences: 閱讀設定（沒有時是 null）, texts: 還要確認的小說文本 [{name, text}], skipped: 讀不出文字的檔案}
 export async function restore(sources) {
-  const files = [];
+  // 一個 zip 或一次選的其他檔案是一包，有「小說資訊.md」的才是這個 App 匯出的書庫
+  const loose = [];
+  const packs = [loose];
+  const skipped = [];
   for (const file of sources) {
     const path = file.webkitRelativePath || file.name;
-    if (/\.zip$/i.test(path) && !file.webkitRelativePath) files.push(...unzip(await file.arrayBuffer()));
-    else if (isUsed(path)) files.push([path, new Uint8Array(await file.arrayBuffer())]);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (isZip(bytes) && !file.webkitRelativePath) {
+      const inside = unzip(bytes);
+      if (inside.some(([name]) => isUsed(name) || isText(name))) packs.push(inside);
+      else skipped.push(file.name);
+    } else if (isUsed(path) || isText(path)) loose.push([path, bytes]);
+    else if (!file.webkitRelativePath) skipped.push(file.name);
+  }
+  const isLibrary = (pack) => pack.some(([path]) => path.split("/").at(-1) === library.INFO);
+  const files = packs.filter(isLibrary).flat();
+  const texts = [];
+  for (const [path, bytes] of packs.flatMap((pack) => (isLibrary(pack) ? pack.filter(([name]) => /\.txt$/i.test(name)) : pack))) {
+    if (!isText(path) || !bytes.length) continue;
+    const text = decodeText(bytes);
+    if (text?.trim()) texts.push({ name: path.split("/").at(-1).replace(/\.(?:txt|md|text)$/i, ""), text });
+    else skipped.push(path.split("/").at(-1));
   }
   // 依檔案所在的位置分類，不管外面多包了幾層資料夾
   const books = files.filter(([path]) => path.split("/").at(-1) === library.INFO).map(([path]) => path.slice(0, -library.INFO.length));
-  if (!books.length) throw new UserError("裡面沒有找到小說。請選擇之前匯出的 zip 檔，或 Windows 版的「書庫」資料夾。");
+  if (!books.length && !texts.length) throw new UserError("這些檔案裡沒有找到小說。可以選 txt、md 檔，或之前匯出的 zip 檔。");
   const inside = (folder) => new Map(files.filter(([path]) => path.startsWith(folder) && path.endsWith(".md")).map(([path, bytes]) => [path.slice(folder.length), readText(bytes)]));
   const named = (folder) => files.flatMap(([path, bytes]) => (path.split("/").at(-2) === folder ? [[path.split("/").at(-1), bytes]] : []));
 
@@ -110,5 +131,5 @@ export async function restore(sources) {
     await fonts.saveFont(name, bytes.slice().buffer).catch((error) => { if (!(error instanceof UserError)) throw error; });
   }
   const preferences = files.find(([path]) => path.split("/").at(-1) === PREFERENCES);
-  return { books: imported, preferences: preferences ? JSON.parse(readText(preferences[1])) : null };
+  return { books: imported, preferences: preferences ? JSON.parse(readText(preferences[1])) : null, texts, skipped };
 }

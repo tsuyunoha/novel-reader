@@ -5,6 +5,7 @@ import { askExport, removeBook, showBackup, showReminder, startBackup } from "./
 import { $, element } from "./dom.js";
 import { isNarrow } from "./device.js";
 import { createBatch } from "./batch.js";
+import { openImport } from "./importer.js";
 import { keepChinese } from "./bilingual.js";
 import { addDrafts, showDrafts, startDrafts, startQueue } from "./drafts.js";
 import { adoptLastPlace, forgetPlaces, loadLastPlace, rememberPlace, restorePlace, saveLastPlace, startKeys, stopMoving } from "./keys.js";
@@ -13,7 +14,7 @@ import { isToChinese, showLanguages, startLanguages } from "./languages.js";
 import { addEvidence, changesManual, describeMoves, guessedChapters, planMoves, showNumbers } from "./numbers.js";
 import { readClipboard, watchPaste } from "./paste.js";
 import { showPreferences, startPreferences } from "./preferences.js";
-import { parseChapters, readFiles } from "./split.js";
+import { parseChapters, readFiles, volumePlace } from "./split.js";
 import { startSync } from "./sync.js";
 import { neededPages, pageLinks } from "./toc.js";
 import { startSwipe } from "./swipe.js";
@@ -82,9 +83,15 @@ async function refresh() {
   await showReminder();
   const [, currentBook, currentNo] = location.hash.match(/^#([nx]\d\w*)\/(\d+)$/) ?? [];
   $("books").replaceChildren(...state.books.map((book) => {
+    const volumes = Map.groupBy(book.chapters, (chapter) => volumePlace(chapter)?.volume);
+    const labelOf = (chapter) => {
+      const place = volumePlace(chapter);
+      if (!place) return chapter.no;
+      return volumes.get(place.volume).length > 1 ? `${place.volume}-${place.index}` : place.volume;
+    };
     const list = book.chapters.map((chapter) => {
       const link = element("a", { className: "chapter", href: `#${book.id}/${chapter.no}` },
-        element("span", { className: "chapter-no", textContent: chapter.no }), element("span", { textContent: chapter.title }),
+        element("span", { className: "chapter-no", textContent: labelOf(chapter) }), element("span", { textContent: chapter.title }),
         ...(chapter.versions.length ? [element("small", { textContent: t("{0} 版", chapter.versions.length + 1), title: t("有好幾個版本，打開後可以切換") })] : []));
       if (book.id === currentBook && chapter.no === Number(currentNo)) link.setAttribute("aria-current", "page");
       return link;
@@ -197,7 +204,8 @@ async function showChapter(id, no, version = "") {
     $(name).hidden = !target;
     if (target) $(name).href = `#${id}/${target.no}`;
   }
-  $("where").replaceChildren(book.title, "\n", chapter.title.startsWith("第") ? "" : t("第 {0} 話", no), chapter.title.startsWith("第") ? "" : "　", chapter.title);
+  const hasNumber = chapter.title.startsWith("第") || volumePlace({ no, title: chapter.title });
+  $("where").replaceChildren(book.title, "\n", hasNumber ? "" : t("第 {0} 話", no), hasNumber ? "" : "　", chapter.title);
   hideWhere();
 }
 
@@ -470,7 +478,7 @@ function showNext(items, titles) {
   showManageLink();
   const books = new Map();
   const add = (id, no) => { if (id.startsWith("n") && no) books.set(id, Math.max(books.get(id) ?? 0, no)); };
-  for (const { id, chapters } of [...state.books].sort((a, b) => (b.id === lastBook) - (a.id === lastBook))) add(id, chapters.at(-1)?.no);
+  for (const { id, chapters } of [...state.books].sort((a, b) => (b.id === lastBook) - (a.id === lastBook))) add(id, chapters.findLast((chapter) => !volumePlace(chapter))?.no);
   for (const { book, no } of items) add(book, no);
   $("next-originals").hidden = !books.size;
   $("next-originals").querySelector("div").replaceChildren(...[...books].slice(0, 3).map(([id, no]) => element("a", {
@@ -620,7 +628,7 @@ async function readTarget(id) {
   const toc = ncode ? await api.readToc(ncode) : { episodes: {}, serial: true, total: null };
   toc.episodes = { ...toc.episodes, ...pastedTocs[ncode] };
   const book = findBook(id);
-  return { ncode, toc: book ? addEvidence(book, toc) : toc, existing: new Set(book?.chapters.map((chapter) => chapter.no)) };
+  return { ncode, toc: book ? addEvidence(book, toc) : toc, existing: new Set(book?.chapters.map((chapter) => chapter.no)), saved: book?.chapters ?? [] };
 }
 
 $("paste-book").onchange = $("book-url").onchange = guard(async () => {
@@ -728,6 +736,22 @@ async function savePasted(chapters) {
   await startQueue(false);
 }
 
+// 匯入現成的文本
+
+const showImport = (texts) => openImport(texts, {
+  guard, toast, readTarget, books: () => state.books,
+  async save(values) {
+    const saved = await api.savePasted({ book_url: "", toc: {}, ...values });
+    await refresh();
+    const moves = await fixNumbers(saved.book);
+    return { book: saved.book, no: moves.find((move) => move.no === saved.no && !move.version)?.to ?? saved.no };
+  },
+  async finish({ book, no }, count) {
+    await go(`#${book}/${no}`);
+    toast(t("已存入 {0} 話。", count));
+  },
+});
+
 async function openSaved({ book, no }, count) {
   delete pastedTocs[book]; // 已經存進書庫了
   await refresh();
@@ -738,8 +762,12 @@ async function openSaved({ book, no }, count) {
   toast(t("已存入 {0} 話。", count));
 }
 
-// 匯入之後，回到最近讀的地方
-async function finishRestoring(books) {
+// 匯入之後，回到最近讀的地方。選的檔案裡還有小說文本時，留在這一頁讓使用者確認
+async function finishRestoring(books, texts) {
+  if (texts.length) {
+    if (books.length) await refresh();
+    return showImport(texts);
+  }
   reading = loadLastPlace();
   await route();
   await showDrafts();

@@ -1,6 +1,7 @@
 // 存入書庫前的確認清單，「AI 翻譯」和「貼上譯文」共用
 import { t } from "./i18n.js";
 import { element } from "./dom.js";
+import { placeVolumes, volumePlace } from "./split.js";
 import { matchToc, neededPages, pageLinks } from "./toc.js";
 
 const ORIGINS = { page: "已確認", toc: "已和目錄對照", manual: "自己填的", guess: "依標題推算" };
@@ -23,7 +24,7 @@ export function createBatch({ onSave, onDiscard }) {
   let rows = [];
   let groups = [];
   // ncode 是空字串時，代表小說沒有原網站的網址，話數只依標題決定
-  let book = { ncode: "", existing: new Set(), toc: { episodes: {}, serial: true, total: null } };
+  let book = { ncode: "", existing: new Set(), saved: [], toc: { episodes: {}, serial: true, total: null } };
 
   const numberOf = (row) => Number(row.no.value);
   const isValid = (no) => Number.isInteger(no) && no >= 1;
@@ -70,13 +71,14 @@ export function createBatch({ onSave, onDiscard }) {
   function updateBook(target) {
     book = target;
     const chapters = rows.map((row) => row.chapter);
+    placeVolumes(chapters, book.saved);
     const numbers = matchToc(chapters, book.toc);
     rows.forEach((row, i) => {
       row.no.value = numbers[i].no;
       row.origin = numbers[i].origin;
     });
     if (rows.length) $("start").value = rows[0].no.value;
-    $("order").hidden = Boolean(book.ncode);
+    $("order").hidden = Boolean(book.ncode) || numbers.some(({ origin }) => origin === "volume");
     regroup();
   }
 
@@ -115,14 +117,15 @@ export function createBatch({ onSave, onDiscard }) {
       const saving = !main.check.checked ? t("不存入") : !exists ? t("新增") : keepsBoth() ? t("新版本，舊的保留") : t("已存在，略過");
       const others = all.length > 1 ? t("另外 {0} 份留成舊版本", all.length - 1) : "";
       const origin = book.ncode && ORIGINS[main.origin];
-      const parts = problem ? [problem] : [saving, others, origin && t(origin)].filter(Boolean);
+      const place = volumePlace({ no, title: main.title.value });
+      const parts = problem ? [problem] : [saving, others, place ? t("第 {0} 卷的第 {1} 篇", place.volume, place.index) : origin && t(origin)].filter(Boolean);
       main.status.replaceChildren(...parts.flatMap((part, i) => (i ? ["\n", part] : [part])));
       main.status.className = problem ? "problem" : "";
       const original = book.toc.episodes[no];
       main.original.textContent = original ? t("原網站第 {0} 話：{1}", no, original) : main.chapter.original ? t("原文標題：{0}", main.chapter.original) : "";
     }
     const saving = groups.filter(willSave);
-    const gaps = missing(groups.filter(({ main }) => main.check.checked && isValid(numberOf(main))).map(({ main }) => numberOf(main)));
+    const gaps = missing(groups.filter(({ main }) => main.check.checked && isValid(numberOf(main)) && !volumePlace({ no: numberOf(main), title: main.title.value })).map(({ main }) => numberOf(main)));
     const repeated = groups.filter(({ all }) => all.length > 1).length;
     $("summary").replaceChildren(
       t("找到 {0} 話，會存入 {1} 話。", groups.length, saving.length),
@@ -174,5 +177,8 @@ export function createBatch({ onSave, onDiscard }) {
   $("save").onclick = () => onSave(chosenChapters());
   $("discard").onclick = () => onDiscard(groups.filter(({ main }) => !main.check.checked).flatMap(({ all }) => all.map((row) => row.chapter.id)));
 
-  return { node, show, updateBook };
+  // 還有要修改的地方時回傳 null
+  const getChapters = () => (groups.some(({ main }) => main.status.className) ? null : chosenChapters());
+
+  return { node, show, updateBook, getChapters };
 }

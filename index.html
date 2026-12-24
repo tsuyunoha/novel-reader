@@ -281,12 +281,20 @@
   <section id="view-import" hidden>
     <section class="card">
       <h2>匯入小說</h2>
-      <p>選擇之前匯出的檔案，裡面的小說就會加進這台裝置。換手機或電腦時，可以這樣搬過去。原本的譯文都會留著。</p>
-      <button class="primary for-touch" id="restore">選擇匯入的檔案</button>
-      <button class="primary for-keys" id="restore-any">選擇壓縮檔或資料夾</button>
-      <input id="restore-file" type="file" accept=".zip,application/zip" hidden>
+      <p>可以一次選很多個檔案：</p>
+      <ul>
+        <li><strong>現成的小說文本（txt、md）：</strong>會依內文判斷是哪一部、第幾卷，檔名是亂碼也沒關係。存入前可以先檢查。</li>
+        <li><strong>之前匯出的檔案（zip）：</strong>直接加進書庫，原本的譯文都會留著。</li>
+      </ul>
+      <button class="primary for-touch" id="restore">選擇檔案（可多選）</button>
+      <button class="primary for-keys" id="restore-any">選擇檔案或資料夾</button>
+      <input id="restore-file" type="file" multiple hidden>
       <input id="restore-files" type="file" webkitdirectory hidden>
     </section>
+    <div id="import-result" hidden>
+      <button class="primary" id="import-all" type="button" hidden>全部存入</button>
+      <div id="import-groups"></div>
+    </div>
   </section>
 
   <section id="view-download" hidden>
@@ -444,10 +452,10 @@
 <dialog id="restore-dialog" aria-labelledby="restore-title">
   <h2 id="restore-title">要匯入哪一種？</h2>
   <div class="export-types">
-    <button class="primary" id="restore-zip">壓縮檔（zip）</button>
+    <button class="primary" id="restore-zip">檔案（txt、md、zip，可多選）</button>
     <button id="restore-folder">資料夾</button>
   </div>
-  <p class="hint">解壓縮過的檔案，或舊 Windows 版的「書庫」，請選資料夾。</p>
+  <p class="hint">按住 Ctrl 可以一次選很多個檔案。要匯入整個資料夾，或舊 Windows 版的「書庫」，請選資料夾。</p>
   <div class="row"><button id="restore-close">關閉</button></div>
 </dialog>
 

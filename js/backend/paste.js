@@ -28,7 +28,11 @@ export async function savePasted({ book, book_title, book_url, chapters, toc }) 
 // 回傳 {book, novel}；書庫裡已經有這部小說時沒有 novel
 async function newBook(title, url) {
   if (!title) throw new UserError("請填寫新小說的書名。");
-  if (!url) return { book: `x${Math.floor(Date.now() / 1000)}`, novel: { title: "", author: "" } };
+  if (!url) {
+    let number = Math.floor(Date.now() / 1000);
+    while (library.hasBook(`x${number}`)) number += 1; // 一次匯入好幾部時，編號不能重複
+    return { book: `x${number}`, novel: { title: "", author: "" } };
+  }
   const book = source.parseUrl(url);
   return library.hasBook(book) ? { book } : { book, novel: await source.fetchNovel(book) };
 }
