@@ -1,8 +1,10 @@
-// 匯入現成的文本：判斷每個檔案是哪一部小說，一部一張清單，確認後存入
+// 匯入檔案前的確認畫面。之前匯出的書庫列出有哪些小說；其他檔案判斷是哪一部小說，一部一張清單
 import { api } from "./api.js";
 import { createBatch } from "./batch.js";
+import { adoptPreferences } from "./backup.js";
 import { $, element } from "./dom.js";
 import { t } from "./i18n.js";
+import { listPictures, removePictures } from "./pictures.js";
 import { describeName, describeText, parseChapters } from "./split.js";
 
 const REASONS = {
@@ -11,7 +13,9 @@ const REASONS = {
   file: "依檔名判斷，請確認。",
 };
 
+// 畫面上的每一張清單：{node, update(), getChosen(), store(選好的內容)}。getChosen() 有要修改的地方時回傳 null，沒有要存的時是空陣列
 let groups = [];
+let done = null; // 這次已經存入的：{place: 第一個存入的地方, chapters: 幾話, books: 匯入了幾部完整的小說}
 
 const allText = ({ text, chapters }) => [text, ...chapters.map((chapter) => chapter.text)].join("\n");
 
@@ -28,26 +32,71 @@ function groupSources(sources, found) {
   return [...byBook.values()];
 }
 
-export async function openImport(texts, hooks) {
-  const sources = texts.map(({ name, title: written, chapters, before }) => {
+export async function openImport({ packs, texts }, hooks) {
+  const sources = texts.map(({ name, title: written, chapters, before, pictures }) => {
     const { id, title } = describeText(before);
-    return { name, chapters, text: before, id, title: describeName(written).title || title, written, fileTitle: describeName(name).title };
+    return { name, chapters, pictures, text: before, id, title: describeName(written).title || title, written, fileTitle: describeName(name).title };
   });
-  const found = await api.identifyBooks(sources.map((source) => ({ ...source, text: allText(source) })));
+  const found = await api.identifyBooks(sources.map((source) => ({ ...source, pictures: undefined, text: allText(source) })));
+  done = { place: null, chapters: 0, books: 0 };
   for (const group of groups) group.node.remove();
-  groups = groupSources(sources, found).map((group) => createGroup(group, hooks));
+  groups = [...packs.map((pack) => createPack(pack, hooks)), ...groupSources(sources, found).map((group) => createGroup(group, hooks))];
   $("import-groups").replaceChildren(...groups.map((group) => group.node));
   $("import-all").onclick = hooks.guard(() => saveAll(hooks));
   await Promise.all(groups.map((group) => group.update()));
   showAll();
   $("import-result").hidden = false;
   $("import-result").scrollIntoView();
-  hooks.toast(t("請確認要存進哪一部小說，再按「存入」。"));
+  hooks.toast(sources.length ? t("請確認要存進哪一部小說，再按「存入」。") : t("請選擇要匯入的小說，再按「匯入」。"));
 }
 
 function showAll() {
   $("import-result").hidden = !groups.length;
   $("import-all").hidden = groups.length < 2;
+}
+
+// 之前匯出的書庫，一部小說一列
+function createPack({ id, name, books, hasExtras }, hooks) {
+  const summary = element("h2");
+  const all = element("input", { type: "checkbox", ariaLabel: t("全選／全不選"), title: t("全選／全不選") });
+  const button = element("button", { type: "button", className: "primary" });
+  const extras = element("input", { type: "checkbox", checked: true });
+  const rows = books.map((book) => {
+    const check = element("input", { type: "checkbox", checked: true, ariaLabel: t("匯入 {0}", book.title) });
+    const state = !book.isKnown ? t("新增") : book.added ? t("書庫裡已經有，會加入 {0} 話", book.added) : t("書庫裡已經有，內容會合併");
+    const list = element("details", {}, element("summary", { textContent: t("{0} 話", book.chapters.length) }),
+      element("ul", {}, ...book.chapters.map((chapter) => element("li", { textContent: chapter.title }))));
+    return { book, check, node: element("tr", {}, element("td", {}, check), element("td", {}, element("strong", { textContent: book.title }), element("small", { textContent: state }), list)) };
+  });
+  const chosen = () => rows.filter(({ check }) => check.checked).map(({ book }) => book);
+  const update = () => {
+    const count = chosen().length;
+    all.checked = count === rows.length;
+    all.indeterminate = count > 0 && count < rows.length;
+    summary.textContent = t("找到 {0} 部小說，會匯入 {1} 部。", rows.length, count);
+    button.textContent = t("匯入 {0} 部", count);
+    button.disabled = !count;
+  };
+  all.onchange = () => {
+    for (const { check } of rows) check.checked = all.checked;
+    update();
+  };
+  for (const { check } of rows) check.onchange = update;
+  const group = { update, getChosen: chosen };
+  group.store = async (list) => {
+    const preferences = await api.importPack(id, list.map(({ folder }) => folder), hasExtras && extras.checked);
+    if (preferences) adoptPreferences(preferences);
+    await hooks.refresh();
+    done.books += list.length;
+  };
+  button.onclick = hooks.guard(() => saveOne(group, chosen(), hooks));
+  group.node = element("section", { className: "card import-pack" }, element("p", { className: "hint", textContent: name }), summary,
+    element("div", { className: "batch-list" }, element("table", {},
+      element("thead", {}, element("tr", {}, element("th", {}, all), element("th", { textContent: t("書名") }))),
+      element("tbody", {}, ...rows.map(({ node }) => node)))));
+  if (hasExtras) group.node.append(element("label", { className: "check" }, extras, element("span", { textContent: t("連同閱讀設定、字型和還沒存入的譯文") })));
+  group.node.append(button);
+  return group;
 }
 
 function createGroup({ book, reason, title, sources }, hooks) {
@@ -57,13 +106,22 @@ function createGroup({ book, reason, title, sources }, hooks) {
   const why = element("p", { className: "hint", textContent: book ? t(REASONS[reason]) : t("書庫裡沒有找到這一部，請選擇小說或填寫書名。") });
   const files = element("details", { className: "import-files" },
     element("summary", { textContent: t("{0} 個檔案", sources.length) }),
-    element("ul", {}, ...sources.map((source) => element("li", { textContent: `${source.name}：${allText(source).trim().slice(0, 200).replace(/\s+/g, " ").slice(0, 60)}…` }))));
+    element("ul", {}, ...sources.map((source) => element("li", { textContent: `${source.name}：${removePictures(allText(source)).trim().slice(0, 200).replace(/\s+/g, " ").slice(0, 60)}…` }))));
   const split = element("button", { type: "button", textContent: t("這些不是同一部，分開處理"), hidden: sources.length < 2 });
   const { chapters, notes } = parseChapters(sources.map((source) => ({ ...source, title: source.written })));
-  const group = { chapters };
+  const group = {};
   const chooser = element("div", { className: "import-target" }, element("strong", { textContent: t("存進哪一部小說") }), select, name, back, why);
-  const batch = createBatch({ onSave: hooks.guard((chosen) => save(group, chosen, hooks)), target: chooser });
-  group.getChapters = batch.getChapters;
+  const batch = createBatch({ onSave: hooks.guard((chosen) => saveOne(group, chosen, hooks)), target: chooser });
+  group.getChosen = batch.getChapters;
+  group.store = async (chosen) => {
+    const problem = group.askTitle();
+    if (problem) throw new Error(problem);
+    const used = new Set(listPictures(chosen.map((chapter) => chapter.text).join("\n")));
+    const pictures = sources.flatMap((source) => source.pictures).filter(([file]) => used.has(file));
+    const place = await hooks.save({ ...group.target(), chapters: chosen, pictures });
+    done.place ??= place;
+    done.chapters += new Set(chosen.map((chapter) => chapter.no)).size;
+  };
 
   // 選了「新增小說」時，選單原地換成書名欄位
   const fill = () => {
@@ -121,41 +179,36 @@ function createGroup({ book, reason, title, sources }, hooks) {
   return group;
 }
 
-async function store(group, chapters, hooks) {
-  const problem = group.askTitle();
-  if (problem) throw new Error(problem);
-  const saved = await hooks.save({ ...group.target(), chapters });
+async function store(group, chosen) {
+  await group.store(chosen);
   groups.splice(groups.indexOf(group), 1);
   group.node.remove();
   showAll();
   await Promise.all(groups.map((other) => other.update())); // 剩下的可能要存進剛新增的小說
-  return { saved, count: new Set(chapters.map((chapter) => chapter.no)).size };
 }
 
-async function save(group, chapters, hooks) {
-  const { saved, count } = await store(group, chapters, hooks);
-  if (groups.length) hooks.toast(t("已存入 {0} 話。", count));
-  else await hooks.finish(saved, count);
+async function saveOne(group, chosen, hooks) {
+  await store(group, chosen);
+  if (groups.length) hooks.toast(t("已經存入，下面還有其他的。"));
+  else await hooks.finish(done);
 }
 
 async function saveAll(hooks) {
-  let first = null;
-  let total = 0;
+  let isSaved = false;
   $("import-all").disabled = true;
   try {
     for (const group of [...groups]) {
-      const chapters = group.getChapters();
-      if (!chapters) {
+      const chosen = group.getChosen();
+      if (!chosen) {
         group.node.scrollIntoView();
         throw new Error(t("有些話數或標題需要修改，也可以取消勾選不要的章節。"));
       }
-      if (!chapters.length) continue; // 全部都已經存過，或沒有勾選
-      const { saved, count } = await store(group, chapters, hooks);
-      first ??= saved;
-      total += count;
+      if (!chosen.length) continue; // 全部都已經存過，或沒有勾選
+      await store(group, chosen);
+      isSaved = true;
     }
   } finally {
     $("import-all").disabled = false;
   }
-  if (first) await hooks.finish(first, total);
+  if (isSaved) await hooks.finish(done);
 }

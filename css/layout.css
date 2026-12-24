@@ -175,6 +175,14 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--acce
 .import-target { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; }
 .import-target > :is(select, input) { flex: 1 1 14rem; width: auto; min-width: 0; margin: 0; }
 .import-target .hint { flex-basis: 100%; margin: 0; }
+.import-pack > .hint { margin: 0 0 .25rem; overflow-wrap: anywhere; }
+.import-pack .batch-list { margin-block: 1rem; }
+.import-pack table { margin: 0; }
+.import-pack > button { margin-top: 1rem; }
+.import-pack thead th { position: sticky; top: 0; background: var(--side); padding-block: .5rem; }
+.import-pack :is(td, th):first-child { width: 2.75rem; padding-left: .75rem; }
+.import-pack td small { display: block; color: var(--muted); }
+.import-pack details { margin: .25rem 0 0; }
 .import-files li { overflow-wrap: anywhere; }
 #view-import .card > ul { margin-bottom: 1.25rem; }
 #import-result { scroll-margin-top: 4.5rem; }

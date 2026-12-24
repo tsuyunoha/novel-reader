@@ -9,6 +9,7 @@
 //
 // 會修改書庫的函式都要在 store.change() 裡呼叫。
 import { volumePlace } from "../split.js";
+import { readPicture, removePictures } from "../pictures.js";
 import { UserError } from "./errors.js";
 import * as store from "./store.js";
 import { escapeRegExp, splitLines, timeName, timeText } from "./text.js";
@@ -285,6 +286,13 @@ export function keepNumbers(ncode, numbers) {
   }
 }
 
+// 從檔案的路徑（從書名資料夾開始）列出有哪些章節
+export const listChapters = (paths) => paths.flatMap((path) => {
+  const [folder, name, ...rest] = path.split("/");
+  const match = folder === CHAPTERS && !rest.length && name?.match(CHAPTER_FILE);
+  return match ? [{ no: Number(match[1]), title: name.slice(match[1].length + 1, -3) }] : [];
+}).sort((a, b) => a.no - b.no);
+
 // 設定或更換小說對應的原網站作品，之後才能用目錄確認話數
 export function linkBook(book, ncode, novel) {
   if (hasBook(ncode)) throw new UserError(`書庫裡已經有同一部小說《${parseFields(store.read(`${bookFolder(ncode)}/${INFO}`)).title}》，不能再對應一次。`);
@@ -409,13 +417,13 @@ export function renameTerms(ncode, first, last, apply) {
   for (const { no, version, path } of allFiles(folder)) {
     if (no < first || no > last) continue;
     const { title, fields, body } = readFile(path);
-    const found = (`${title}\n${body}`.match(pattern) ?? []).filter((word) => changes.has(word));
+    const found = (`${title}\n${removePictures(body)}`.match(pattern) ?? []).filter((word) => changes.has(word));
     if (!found.length) continue;
     for (const word of found) counts.set(word, counts.get(word) + 1);
     result.chapters.push({ no, title, count: found.length, old: Boolean(version) });
     if (!apply) continue;
     const replace = (text) => text.replace(pattern, (word) => words.get(word));
-    const text = formatChapter({ title: replace(title), fields, body: replace(body) });
+    const text = formatChapter({ title: replace(title), fields, body: body.split("\n\n").map((line) => (readPicture(line) ? line : replace(line))).join("\n\n") });
     if (version) store.write(path, text);
     else writeChapter(folder, no, text);
   }
@@ -426,8 +434,11 @@ export function renameTerms(ncode, first, last, apply) {
 // 全部章節的標題和內文，用來整理名詞
 export const readAllText = (ncode) => chapterFiles(bookFolder(ncode)).map(({ path }) => {
   const { title, body } = readFile(path);
-  return `${title}\n${body}`;
+  return `${title}\n${removePictures(body)}`;
 }).join("\n");
+
+// 書庫裡所有的文字檔，用來找出用到哪些圖片
+export const listTexts = () => bookFolders().flatMap(bookFiles).map((path) => store.read(path));
 
 // 匯入匯出
 
@@ -442,7 +453,7 @@ export function exportText(ncode) {
   const { title, fields } = parseFields(store.read(`${folder}/${INFO}`));
   const chapters = chapterFiles(folder).map(({ path }) => {
     const chapter = readFile(path);
-    return `\n## ${chapter.title}\n\n${chapter.body.replace(/^## /gm, "### ")}\n`;
+    return `\n## ${chapter.title}\n\n${removePictures(chapter.body).replace(/\n{3,}/g, "\n\n").replace(/^## /gm, "### ")}\n`;
   });
   return { name: folder.slice(ROOT.length + 1), text: formatFields(title, fields) + chapters.join("") };
 }

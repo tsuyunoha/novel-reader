@@ -8,8 +8,9 @@ const BATCH = 40; // 一次下載幾個檔案
 
 const encoder = new TextEncoder();
 
-export async function blobId(text) {
-  const body = encoder.encode(text);
+// content 是文字或 Uint8Array
+export async function blobId(content) {
+  const body = typeof content === "string" ? encoder.encode(content) : content;
   const head = encoder.encode(`blob ${body.length}\0`);
   const bytes = new Uint8Array(head.length + body.length);
   bytes.set(head);
@@ -18,7 +19,7 @@ export async function blobId(text) {
 }
 
 // connection 是 {token, repo: "帳號/專案"}
-async function call({ token }, path, { method = "GET", body, isRaw = false } = {}) {
+async function call({ token }, path, { method = "GET", body, isRaw = false, isBinary = false } = {}) {
   let response;
   try {
     response = await fetch(API + path, {
@@ -27,17 +28,18 @@ async function call({ token }, path, { method = "GET", body, isRaw = false } = {
       signal: AbortSignal.timeout(TIMEOUT),
       headers: {
         Authorization: `Bearer ${token}`,
-        Accept: isRaw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+        Accept: isRaw || isBinary ? "application/vnd.github.raw+json" : "application/vnd.github+json",
         ...(body && { "Content-Type": "application/json" }),
       },
       body: body && JSON.stringify(body),
     });
+    if (response.ok && isBinary) return new Uint8Array(await response.arrayBuffer());
     if (response.ok) return isRaw ? await response.text() : await response.json();
   } catch (error) {
     throw new NetworkError(error.message, error.name === "TimeoutError");
   }
   if (response.status === 401) throw new UserError("GitHub 鑰匙不對或已經失效，請重新產生一組再連接。");
-  if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0") throw new UserError("GitHub 暫時限制連線次數，晚一點會自動再同步。");
+  if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0" || (response.status === 403 && response.headers.has("retry-after"))) throw new UserError("GitHub 暫時限制連線次數，晚一點會自動再同步。");
   if (response.status === 403) throw new UserError("GitHub 鑰匙沒有寫入的權限，請用這一頁的連結重新產生一組。");
   throw new HttpError(response.status, await response.json().catch(() => ({})));
 }
@@ -111,7 +113,7 @@ export async function readBlobs(connection, ids) {
 
 // 提交修改。changes 是 [路徑, 文字]，刪除時文字是 null。同時有別的裝置提交時回傳 null，要重新比對
 export async function commit(connection, parent, changes, message) {
-  const { repo, branch } = connection;
+  const { repo } = connection;
   let tree = (await call(connection, `/repos/${repo}/git/commits/${parent}`)).tree.sha;
   for (let at = 0; at < changes.length;) {
     const entries = [];
@@ -122,6 +124,12 @@ export async function commit(connection, parent, changes, message) {
     }
     tree = (await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { base_tree: tree, tree: entries } })).sha;
   }
+  return publish(connection, parent, tree, message);
+}
+
+// 用整理好的 tree 提交。同時有別的裝置提交時回傳 null
+async function publish(connection, parent, tree, message) {
+  const { repo, branch } = connection;
   const { sha } = await call(connection, `/repos/${repo}/git/commits`, { method: "POST", body: { message, tree, parents: [parent] } });
   try {
     await call(connection, `/repos/${repo}/git/refs/heads/${branch}`, { method: "PATCH", body: { sha } });
@@ -130,4 +138,27 @@ export async function commit(connection, parent, changes, message) {
     throw error;
   }
   return sha;
+}
+
+// 圖片
+
+export const readBytes = (connection, id) => call(connection, `/repos/${connection.repo}/git/blobs/${id}`, { isBinary: true });
+
+function toBase64(bytes) {
+  let text = "";
+  for (let at = 0; at < bytes.length; at += 0x8000) text += String.fromCharCode(...bytes.subarray(at, at + 0x8000));
+  return btoa(text);
+}
+
+// 提交圖片。added 是 [路徑, 內容]，removed 是要刪除的路徑
+export async function commitBytes(connection, parent, added, removed, message) {
+  const { repo } = connection;
+  const entries = removed.map((path) => ({ path, mode: "100644", type: "blob", sha: null }));
+  for (const [path, bytes] of added) {
+    const { sha } = await call(connection, `/repos/${repo}/git/blobs`, { method: "POST", body: { content: toBase64(bytes), encoding: "base64" } });
+    entries.push({ path, mode: "100644", type: "blob", sha });
+  }
+  const base = (await call(connection, `/repos/${repo}/git/commits/${parent}`)).tree.sha;
+  const tree = (await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { base_tree: base, tree: entries } })).sha;
+  return publish(connection, parent, tree, message);
 }

@@ -36,6 +36,7 @@ async function syncNow(isSettled) {
     // 沒有網路很常見，下次會自動再試，不用提醒
     failure = error.isOffline ? "" : error.message;
     result.books = error.books ?? [];
+    result.place = error.place ?? null;
     if (isSettled === "asked") throw error;
   } finally {
     connection = await api.readSync();

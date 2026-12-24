@@ -1,14 +1,16 @@
 // 讀取各種電子書檔。種類看內容決定，不看副檔名。
-// 一本書是 {name, title: 書名, chapters: [{title, text}], before: 沒有放進任何一章的文字}
+// 一本書是 {name, title: 書名, chapters: [{title, text}], before: 沒有放進任何一章的文字, pictures: [[檔名, 內容]]}
 import { decodeText } from "../decode.js";
+import { formatPicture } from "../pictures.js";
 import { unzipSync, unzlibSync } from "../vendor/fflate.js";
 import { labelOf, parseMarkup, splitDocuments } from "./documents.js";
 import { UserError } from "./errors.js";
+import { inspect } from "./pictures.js";
 import { isUmd, readUmd } from "./umd.js";
 
-const MEDIA = /\/$|(?:^|\/)__MACOSX\/|\.(?:jpe?g|png|gif|webp|bmp|ico|svg|mp3|mp4|mid|wav|ogg|class|exe|dll)$/i;
+const USELESS = /\/$|(?:^|\/)__MACOSX\/|\.(?:ico|mp3|mp4|mid|wav|ogg|class|exe|dll)$/i;
 // 確定讀不出小說的檔案
-const UNREADABLE = /(?:^|\/)\.[^/]*$|\.(?:json|ttf|otf|woff2?|css|js|url|lnk|jad|ini|log|pdf|rar|7z|doc|chm)$/i;
+const UNREADABLE = /(?:^|\/)\.[^/]*$|\.(?:jpe?g|png|gif|webp|bmp|svg|json|ttf|otf|woff2?|css|js|url|lnk|jad|ini|log|pdf|rar|7z|doc|chm)$/i;
 
 const isZip = (bytes) => bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
 const isMobi = (bytes) => String.fromCharCode(...bytes.subarray(60, 68)) === "BOOKMOBI";
@@ -29,7 +31,7 @@ function fixName(name) {
 export function unzip(bytes) {
   if (!isZip(bytes)) return null;
   try {
-    const files = unzipSync(bytes, { filter: ({ name }) => !MEDIA.test(name) });
+    const files = unzipSync(bytes, { filter: ({ name }) => !USELESS.test(name) });
     return Object.entries(files).map(([name, content]) => [fixName(name).replaceAll("\\", "/"), content]);
   } catch {
     return null;
@@ -54,7 +56,7 @@ function resolve(base, href) {
   return parts.join("/");
 }
 
-function readEpub(files) {
+async function readEpub(files) {
   const opfPath = tags(parseMarkup(text(files.get("META-INF/container.xml")), true), "rootfile")[0]?.getAttribute("full-path");
   if (!files.has(opfPath)) return null;
   const opf = parseMarkup(text(files.get(opfPath)), true);
@@ -80,7 +82,11 @@ function readEpub(files) {
     const index = paths.indexOf(resolve(base, path));
     return { index, title, element: id && docs[index]?.querySelector(`[id="${CSS.escape(id)}"]`) };
   });
-  return { title: labelOf(tags(opf, "title")[0]), ...splitDocuments(docs, toc) };
+  const getBytes = (node, index) => {
+    const href = node.getAttribute("src") ?? node.getAttribute("href") ?? node.getAttributeNS("http://www.w3.org/1999/xlink", "href") ?? node.getAttribute("xlink:href");
+    return href && files.get(resolve(paths[index], href.split("#")[0]));
+  };
+  return { title: labelOf(tags(opf, "title")[0]), ...await splitDocuments(docs, toc, getBytes) };
 }
 
 // jar：以前手機用的電子書，內容放在沒有副檔名的檔案裡
@@ -138,15 +144,36 @@ async function readMobi(bytes, name) {
     const element = found.anchor?.(docs[index]);
     toc.push({ index, title: (label ?? "").trim(), element: element?.nodeType === 1 ? element : null });
   }
-  return { title: book.metadata?.title ?? "", ...splitDocuments(docs, toc) };
+  const records = new Map();
+  const getBytes = async (node) => {
+    const id = node.getAttribute("recindex") ?? parseInt(node.outerHTML.match(/kindle:embed:([\dA-V]+)/i)?.[1] ?? "", 32);
+    if (!Number(id)) return null;
+    if (!records.has(Number(id))) records.set(Number(id), await mobi.loadResource(Number(id) - 1).then((data) => new Uint8Array(data), () => null));
+    return records.get(Number(id));
+  };
+  return { title: book.metadata?.title ?? "", ...await splitDocuments(docs, toc, getBytes) };
 }
 
 // docx、html
 
-const readDocx = (files) => ({
-  title: "", chapters: [],
-  before: tags(parseMarkup(text(files.get("word/document.xml")), true), "p").map((line) => tags(line, "t").map((part) => part.textContent).join("")).join("\n"),
-});
+async function readDocx(files) {
+  const links = tags(parseMarkup(text(files.get("word/_rels/document.xml.rels")) || "<x/>", true), "Relationship");
+  const targets = new Map(links.map((link) => [link.getAttribute("Id"), resolve("word/document.xml", link.getAttribute("Target") ?? "")]));
+  const lines = [];
+  const pictures = new Map();
+  for (const line of tags(parseMarkup(text(files.get("word/document.xml")), true), "p")) {
+    lines.push(tags(line, "t").map((part) => part.textContent).join(""));
+    for (const blip of tags(line, "blip")) {
+      const id = [...blip.attributes].find(({ localName }) => localName === "embed")?.value;
+      const bytes = files.get(targets.get(id));
+      const picture = bytes && await inspect(bytes);
+      if (!picture) continue;
+      lines.push(formatPicture(picture));
+      pictures.set(picture.name, picture.bytes);
+    }
+  }
+  return { title: "", chapters: [], before: lines.join("\n"), pictures: [...pictures] };
+}
 
 const isMarkup = (content) => /^\s*(?:<\?xml[^>]*>\s*)?(?:<!--[^]*?-->\s*)?(?:<!doctype html|<html)/i.test(content.slice(0, 2000));
 
@@ -154,14 +181,14 @@ const hasText = (book) => Boolean(book && (book.before.trim() || book.chapters.s
 
 // 讀取一個檔案，回傳裡面的每一本書。讀不出小說時回傳空的陣列；有防拷保護時丟出錯誤
 export async function readBooks(path, bytes, depth = 0) {
-  if (MEDIA.test(path) || UNREADABLE.test(path)) return [];
+  if (USELESS.test(path) || UNREADABLE.test(path)) return [];
   const name = path.split("/").at(-1).replace(/\.[a-z\d]{1,5}$/i, "");
   const entries = unzip(bytes);
   let book = null;
   if (entries) {
     const files = new Map(entries);
-    if (files.has("META-INF/container.xml")) book = readEpub(files);
-    else if (files.has("word/document.xml")) book = readDocx(files);
+    if (files.has("META-INF/container.xml")) book = await readEpub(files);
+    else if (files.has("word/document.xml")) book = await readDocx(files);
     else if (files.has("META-INF/MANIFEST.MF")) book = readJar(files);
     else if (depth < 2) return (await Promise.all(entries.map(([inner, content]) => readBooks(inner, content, depth + 1)))).flat();
   } else if (isUmd(bytes)) book = readUmd(bytes);
@@ -170,8 +197,8 @@ export async function readBooks(path, bytes, depth = 0) {
     const content = text(bytes);
     if (isMarkup(content)) {
       const doc = parseMarkup(content);
-      book = { title: doc.title.trim(), ...splitDocuments([doc], []) };
+      book = { title: doc.title.trim(), ...await splitDocuments([doc], []) };
     } else book = { title: "", chapters: [], before: content.replace(/^\ufeff/, "") };
   }
-  return hasText(book) ? [{ name, ...book }] : [];
+  return hasText(book) ? [{ pictures: [], ...book, name }] : [];
 }

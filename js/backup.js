@@ -24,7 +24,7 @@ function adoptPlace(place) {
   if (place && (place.time ?? 0) > (current.time ?? 0)) localStorage.setItem("last-read", JSON.stringify(place));
 }
 
-export function startBackup({ guard, toast, onRestored }) {
+export function startBackup({ guard, toast, onOpened }) {
   $("backup").onclick = guard(async () => {
     $("backup").disabled = true;
     try {
@@ -47,12 +47,8 @@ export function startBackup({ guard, toast, onRestored }) {
     event.target.value = "";
     if (!files.length) return;
     toast(t("正在匯入…"));
-    const { books, preferences, texts, skipped, locked } = await api.restore(files);
-    if (preferences) {
-      adoptSettings(preferences.reading);
-      adoptPlace(preferences.place);
-    }
-    await onRestored(books, texts);
+    const { packs, texts, skipped, locked } = await api.openFiles(files);
+    await onOpened({ packs, texts });
     if (locked.length) toast(translateMessage(locked[0]));
     else if (skipped.length) toast(t("有 {0} 個檔案讀不出小說，沒有匯入：{1}", skipped.length, skipped.slice(0, 3).join("、")));
   });
@@ -74,6 +70,12 @@ export function startBackup({ guard, toast, onRestored }) {
       await saveFile(await api.exportBook(exported, button.value));
     });
   }
+}
+
+// 匯入時採用檔案裡的閱讀設定和讀到的位置
+export function adoptPreferences({ reading, place }) {
+  adoptSettings(reading);
+  adoptPlace(place);
 }
 
 // 書名下面的「匯出」和「刪除」

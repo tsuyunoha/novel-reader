@@ -8,6 +8,7 @@ import { LANGUAGES } from "./languages.js";
 import { identifyBooks } from "./identify.js";
 import * as library from "./library.js";
 import { savePasted } from "./paste.js";
+import * as pictures from "./pictures.js";
 import * as source from "./source.js";
 import * as store from "./store.js";
 import * as sync from "./sync.js";
@@ -61,7 +62,9 @@ const actions = {
   createBackup: backup.create,
   markBackup: backup.markSaved,
   readBackupStatus: backup.status,
-  restore: backup.restore,
+  openFiles: backup.openFiles,
+  importPack: backup.importPack,
+  readPicture: pictures.read,
 
   readSync: async () => sync.status(),
   connectSync: sync.connect,
@@ -78,12 +81,16 @@ async function run(action, values) {
   try {
     return await action(...values);
   } catch (error) {
-    if (error instanceof UserError) throw Object.assign(new UserError(ai.clean(error.message)), { books: error.books, isOffline: error.isOffline });
+    if (error instanceof UserError) throw Object.assign(new UserError(ai.clean(error.message)), { books: error.books, place: error.place, isOffline: error.isOffline });
     throw Object.assign(new Error("發生未預期的錯誤，這次的動作沒有完成。"), { detail: ai.clean(error.stack ?? String(error)) });
   }
 }
 
-export const { open, close } = store;
+export const { close } = store;
+export async function open() {
+  await store.open();
+  await pictures.clean();
+}
 // 書庫有修改時呼叫
 export const watchLibrary = (callback) => store.watch((paths) => { if (paths.some(sync.isShared)) callback(); });
 export const backend = Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, (...values) => run(action, values)]));

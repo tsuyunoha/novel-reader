@@ -4,6 +4,7 @@ import { UserError } from "./errors.js";
 
 const folders = new Map(); // 資料夾路徑 → Map(檔名 → 文字)
 let database;
+let pictures = new Set(); // 有哪些圖片，內容用到時才讀取
 let changed = null; // 這次修改動過的檔案：路徑 → 原本的文字
 let queue = Promise.resolve();
 let onChange = () => {};
@@ -30,16 +31,20 @@ function put(path, text) {
 }
 
 export async function open() {
-  const request = indexedDB.open("novel-reader", 1);
-  request.onupgradeneeded = () => {
-    request.result.createObjectStore("files");
-    request.result.createObjectStore("fonts");
+  const request = indexedDB.open("novel-reader", 2);
+  request.onupgradeneeded = ({ oldVersion }) => {
+    if (oldVersion < 1) {
+      request.result.createObjectStore("files");
+      request.result.createObjectStore("fonts");
+    }
+    request.result.createObjectStore("pictures");
   };
   database = await done(request);
   database.onversionchange = () => database.close();
   const files = database.transaction("files").objectStore("files");
   const [paths, texts] = await Promise.all([done(files.getAllKeys()), done(files.getAll())]);
   paths.forEach((path, i) => put(path, texts[i]));
+  pictures = new Set(await done(database.transaction("pictures").objectStore("pictures").getAllKeys()));
 }
 
 // 讓出儲存空間給另一個分頁。之後這個分頁不能再存檔
@@ -126,4 +131,38 @@ export async function saveFont(name, content) {
     if (error?.name === "QuotaExceededError") throw new UserError("這台裝置的儲存空間不夠，所以沒有存入。請先清出空間再試一次。");
     throw error;
   }
+}
+
+// 圖片
+
+export const listPictures = () => [...pictures];
+export const hasPicture = (name) => pictures.has(name);
+export const readPicture = (name) => done(database.transaction("pictures").objectStore("pictures").get(name));
+
+// action 對 objectStore 做一些修改，全部成功或全部不變
+async function changePictures(action) {
+  const transaction = database.transaction("pictures", "readwrite");
+  action(transaction.objectStore("pictures"));
+  await new Promise((resolve, reject) => {
+    transaction.oncomplete = resolve;
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+// files 是 [[檔名, 內容]]
+export async function savePictures(files) {
+  if (!files.length) return;
+  try {
+    await changePictures((store) => { for (const [name, bytes] of files) store.put(bytes, name); });
+  } catch (error) {
+    if (error?.name === "QuotaExceededError") throw new UserError("這台裝置的儲存空間不夠，所以沒有存入。請先清出空間再試一次。");
+    throw error;
+  }
+  for (const [name] of files) pictures.add(name);
+}
+
+export async function removePictures(names) {
+  if (!names.length) return;
+  await changePictures((store) => { for (const name of names) store.delete(name); });
+  for (const name of names) pictures.delete(name);
 }

@@ -13,6 +13,7 @@ import { describeUses, reloadTerms, showGlossary, startGlossary } from "./glossa
 import { isToChinese, showLanguages, startLanguages } from "./languages.js";
 import { addEvidence, changesManual, describeMoves, guessedChapters, planMoves, showNumbers } from "./numbers.js";
 import { readClipboard, watchPaste } from "./paste.js";
+import { readPicture } from "./pictures.js";
 import { showPreferences, startPreferences } from "./preferences.js";
 import { parseChapters, readFiles, volumePlace } from "./split.js";
 import { startSync } from "./sync.js";
@@ -176,12 +177,40 @@ function languageOf(text) {
   return has(/\p{Script=Han}/gu) ? "zh-Hant" : "";
 }
 
+// 圖片的位置先依尺寸留好，讀取完成時內文才不會跳動
+function createPicture({ name, width, height }) {
+  const node = element("figure", {}, element("img", { alt: t("插圖") }));
+  node.dataset.picture = name;
+  node.style.setProperty("--width", width);
+  node.style.setProperty("--height", height);
+  return node;
+}
+
+let pictureUrls = [];
+async function showPictures(isNew = true) {
+  if (isNew) {
+    pictureUrls.forEach(URL.revokeObjectURL);
+    pictureUrls = [];
+  }
+  for (const node of $("read-body").querySelectorAll("figure")) {
+    const image = node.querySelector("img");
+    if (image.src) continue;
+    const content = await api.readPicture(node.dataset.picture);
+    if (!node.isConnected) return; // 已經換到別的章節
+    node.classList.toggle("missing", !content);
+    node.title = content ? "" : t("這張圖片還沒有下載，同步完成後就會顯示。");
+    if (!content) continue;
+    image.src = URL.createObjectURL(content);
+    pictureUrls.push(image.src);
+  }
+}
+
 async function showChapter(id, no, version = "") {
   const chapter = await api.readChapter(id, no, version);
   const book = findBook(id);
   $("read-book").textContent = book.title;
   $("read-title").textContent = chapter.title;
-  $("read-title").lang = $("read-body").lang = languageOf(chapter.lines.join(""));
+  $("read-title").lang = $("read-body").lang = languageOf(chapter.lines.filter((line) => !readPicture(line)).join(""));
   $("read-source").hidden = !/^https:/.test(chapter.url);
   $("read-source").href = chapter.url;
   showModel(chapter.model);
@@ -193,12 +222,15 @@ async function showChapter(id, no, version = "") {
       note = line !== "## 本文";
       return element("h2", { textContent: note ? t(line.slice(3)) : "＊" });
     }
+    const picture = readPicture(line);
+    if (picture) return createPicture(picture);
     const p = element("p", { textContent: line.trim() });
     p.classList.toggle("space", !line.trim());
     p.classList.toggle("speech", /^[「『（]/.test(line.trim()));
     p.classList.toggle("note", note);
     return p;
   }));
+  showPictures();
   const index = book.chapters.findIndex((item) => item.no === no);
   for (const [name, target] of [["previous", book.chapters[index - 1]], ["next", book.chapters[index + 1]]]) {
     $(name).hidden = !target;
@@ -736,19 +768,23 @@ async function savePasted(chapters) {
   await startQueue(false);
 }
 
-// 匯入現成的文本
+// 匯入檔案
 
-const showImport = (texts) => openImport(texts, {
-  guard, toast, readTarget, books: () => state.books,
+const showImport = (found) => openImport(found, {
+  guard, toast, readTarget, refresh, books: () => state.books,
   async save(values) {
     const saved = await api.savePasted({ book_url: "", toc: {}, ...values });
     await refresh();
     const moves = await fixNumbers(saved.book);
     return { book: saved.book, no: moves.find((move) => move.no === saved.no && !move.version)?.to ?? saved.no };
   },
-  async finish({ book, no }, count) {
-    await go(`#${book}/${no}`);
-    toast(t("已存入 {0} 話。", count));
+  // 全部存好之後，打開第一個存入的地方；只有匯入整部小說時，回到最近讀的地方。place 是 {book, no}
+  async finish({ place, chapters, books }) {
+    if (!place) reading = loadLastPlace();
+    if (place) await go(`#${place.book}/${place.no}`);
+    else await route();
+    await showDrafts();
+    toast([books ? t("已匯入 {0} 部小說。", books) : "", chapters ? t("已存入 {0} 話。", chapters) : ""].join(""));
   },
 });
 
@@ -762,18 +798,6 @@ async function openSaved({ book, no }, count) {
   toast(t("已存入 {0} 話。", count));
 }
 
-// 匯入之後，回到最近讀的地方。選的檔案裡還有小說文本時，留在這一頁讓使用者確認
-async function finishRestoring(books, texts) {
-  if (texts.length) {
-    if (books.length) await refresh();
-    return showImport(texts);
-  }
-  reading = loadLastPlace();
-  await route();
-  await showDrafts();
-  toast(t("已匯入 {0} 部小說。", books.length));
-}
-
 // 同步後更新畫面
 
 let isUsed = false; // 這次打開後，使用者有沒有操作過
@@ -781,7 +805,8 @@ for (const name of ["pointerdown", "keydown", "wheel"]) addEventListener(name, (
 document.addEventListener("visibilitychange", () => { isUsed = false; });
 
 // books 是被更新的小說，place 是別台裝置較新的閱讀位置
-async function showSynced({ books, place }) {
+async function showSynced({ books, place, pictures }) {
+  if (pictures && !$("view-read").hidden) await showPictures(false);
   if (books.length) {
     await refresh();
     if (!$("view-backup").hidden) await showBackup(state.books);
@@ -914,7 +939,7 @@ startGlossary({ guard, toast, startQueue, refresh });
 startUsage();
 startSwipe({ go, setNav });
 startLanguages(guard);
-startBackup({ guard, toast, onRestored: finishRestoring });
+startBackup({ guard, toast, onOpened: showImport });
 await startApp();
 state = await api.readState();
 await startPreferences(); // 字型載入後才排版，才能準確回到上次讀的地方

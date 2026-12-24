@@ -6,6 +6,6 @@ export const api = Object.fromEntries(Object.entries(backend).map(([name, action
   try {
     return await action(...values);
   } catch (error) {
-    throw Object.assign(new Error(translateMessage(error.message)), { detail: error.detail, books: error.books, isOffline: error.isOffline });
+    throw Object.assign(new Error(translateMessage(error.message)), { detail: error.detail, books: error.books, place: error.place, isOffline: error.isOffline });
   }
 }]));

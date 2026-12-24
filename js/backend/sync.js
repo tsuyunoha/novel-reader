@@ -1,18 +1,21 @@
 // 自動同步：把書庫和閱讀位置放在使用者自己的 GitHub 私人倉庫，每台裝置都和它比對。
 //
-// 專案裡的「書庫/」和裝置裡的完全相同，另外有 閱讀位置.json。AI 金鑰、待存入的譯文和閱讀設定不同步。
+// 專案裡的「書庫/」和裝置裡的完全相同，另外有 閱讀位置.json 和「圖片/」。AI 金鑰、待存入的譯文和閱讀設定不同步。
 // 每次同步都記下當時的內容（base），下次就知道是哪一邊改過：只有一邊改過就照那一邊，兩邊都改過就合併。
+import { PICTURE_NAME, PICTURES } from "../pictures.js";
 import { NetworkError, UserError } from "./errors.js";
 import * as github from "./github.js";
 import * as library from "./library.js";
 import { mergeBook } from "./merge.js";
+import * as pictures from "./pictures.js";
 import * as store from "./store.js";
 
 const CONNECTION = "同步設定.json"; // 含有鑰匙，不可以放進備份
-const BASE = "同步紀錄.json"; // {commit, files: {路徑: SHA-1}, place: 上次同步時這台裝置的位置, remotePlace: 別台裝置的位置, time}
+const BASE = "同步紀錄.json"; // {commit, files: {路徑: SHA-1}, pictures: GitHub 上有哪些圖片, place: 上次同步時這台裝置的位置, remotePlace: 別台裝置的位置, time}
 const PLACE = "閱讀位置.json";
 const NAME = "novel-library";
 const TRIES = 4;
+const PICTURE_BATCH = 10; // 一次提交幾張圖片。圖片很多時分批，中途斷線也不用全部重來
 const BOOK_FILE = new RegExp(`^${library.ROOT}/[^/]+_([nx]\\d\\w*)/.+\\.md$`);
 
 let checked = null; // 最後一次確認兩邊相同的時間
@@ -179,6 +182,7 @@ async function syncOnce(connection, place, isSettled, updated) {
   await store.change(() => store.writeJson(BASE, {
     commit,
     files: Object.fromEntries(files),
+    pictures: tree === base ? saved?.pictures : picturesIn(tree),
     place: isPlaceSaved ? placeKey(place) : saved?.place ?? "",
     remotePlace: theirs ? placeKey(theirs) : saved?.remotePlace,
     time: checked,
@@ -186,23 +190,63 @@ async function syncOnce(connection, place, isSettled, updated) {
   return { place: isTaken ? theirs : null };
 }
 
+const picturesIn = (tree) => [...tree.keys()].filter((path) => path.startsWith(`${PICTURES}/`)).map((path) => path.slice(PICTURES.length + 1)).filter((name) => PICTURE_NAME.test(name));
+
+// 同步書庫用到的圖片。要在 syncOnce() 之後執行，這時兩邊的文字相同。回傳下載了幾張
+async function syncPictures(connection) {
+  const saved = store.readJson(BASE);
+  let { commit } = saved;
+  const remote = new Set(saved.pictures ?? picturesIn(await github.readTree(connection, commit)));
+  const used = pictures.listUsed();
+  const remember = () => store.change(() => {
+    // 中途停止同步時不要再寫入
+    if (store.has(BASE)) store.writeJson(BASE, { ...store.readJson(BASE), commit, pictures: [...remote] });
+  });
+  if (!saved.pictures) await remember();
+
+  let count = 0;
+  for (const name of used) {
+    if (store.hasPicture(name) || !remote.has(name)) continue;
+    await pictures.save([[name, await github.readBytes(connection, name.split(".")[0])]]);
+    count += 1;
+  }
+  const added = [...used].filter((name) => store.hasPicture(name) && !remote.has(name));
+  let removed = [...remote].filter((name) => !used.has(name));
+  while (added.length || removed.length) {
+    const names = added.splice(0, PICTURE_BATCH);
+    const files = [];
+    for (const name of names) files.push([`${PICTURES}/${name}`, await store.readPicture(name)]);
+    const next = await github.commitBytes(connection, commit, files, removed.map((name) => `${PICTURES}/${name}`), "更新圖片");
+    if (!next) break; // 別台裝置剛好也在提交，下次再繼續
+    commit = next;
+    for (const name of names) remote.add(name);
+    for (const name of removed) remote.delete(name);
+    removed = [];
+    await remember();
+  }
+  return count;
+}
+
 // 同步一次。place 是這台裝置讀到的位置；isSettled 是使用者已經停下來，可以記到 GitHub。
-// 回傳 {books: 被更新的小說（出錯時放在錯誤裡）, place: 別台裝置較新的閱讀位置，沒有時是 null}
+// 回傳 {books: 被更新的小說（出錯時放在錯誤裡）, place: 別台裝置較新的閱讀位置，沒有時是 null, pictures: 下載了幾張圖片}
 export async function run(place, isSettled) {
   const connection = store.readJson(CONNECTION);
   if (!connection) return { books: [], place: null };
   const books = new Set();
+  let newPlace = null;
   try {
     for (let count = 0; count < TRIES; count += 1) {
       try {
         const result = await syncOnce(connection, place, isSettled, books);
-        if (result) return { books: [...books], place: result.place };
+        if (!result) continue;
+        newPlace = result.place;
+        return { books: [...books], place: newPlace, pictures: await syncPictures(connection) };
       } catch (error) {
         if (!(error instanceof Changed)) throw error;
       }
     }
   } catch (error) {
-    throw Object.assign(explain(error), { books: [...books] });
+    throw Object.assign(explain(error), { books: [...books], place: newPlace });
   }
   throw new UserError("書庫一直有新的修改，晚一點會自動再同步。");
 }

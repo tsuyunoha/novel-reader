@@ -42,6 +42,7 @@ export function createBatch({ onSave, onDiscard, target: chooser = null }) {
     row.title = element("input", { value: chapter.title, ariaLabel: t("標題") });
     row.original = element("small", { lang: "ja" });
     row.model = element("small");
+    row.pictures = element("small", { textContent: chapter.pictures ? t("{0} 張圖片", chapter.pictures) : "" });
     row.status = element("td");
     row.no.oninput = () => { chapter.manual = numberOf(row); update(); };
     row.no.onchange = regroup; // 填完才合併，避免輸入到一半就變動
@@ -58,7 +59,7 @@ export function createBatch({ onSave, onDiscard, target: chooser = null }) {
     row.model.replaceChildren(isLow ? t("⚠ 較低階的模型：") : "", chapter.model?.replace(/（.*?）/g, "") ?? "");
     row.model.className = isLow ? "low" : "";
     row.node = element("tr", {},
-      element("td", {}, row.check), element("td", {}, row.no, row.versions), element("td", {}, row.title, row.original, row.model),
+      element("td", {}, row.check), element("td", {}, row.no, row.versions), element("td", {}, row.title, row.original, row.model, row.pictures),
       element("td", { textContent: chapter.size.toLocaleString() }), row.status);
     return row;
   }

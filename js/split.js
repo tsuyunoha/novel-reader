@@ -2,6 +2,7 @@
 
 import { decodeText } from "./decode.js";
 import { t } from "./i18n.js";
+import { listPictures, readPicture, removePictures } from "./pictures.js";
 
 const DIGITS = { 零: 0, "〇": 0, 一: 1, 二: 2, 兩: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
 const UNITS = { 十: 10, 百: 100, 千: 1000 };
@@ -165,14 +166,14 @@ const symbols = (line) => line.replace(/[\p{L}\p{N}\s]/gu, "").length;
 
 function isAd(line) {
   const text = line.normalize("NFKC").trim();
-  if (!text || text.length > 120 || /[。」』]$/.test(text)) return false;
+  if (!text || text.length > 120 || /[。」』]$/.test(text) || readPicture(line)) return false;
   if (SITE.test(text)) return symbols(line) >= 8 || SITE_WORDS.test(text) || text.replace(SITE, "").replace(/[^\p{L}\p{N}]/gu, "").length <= 6;
   return symbols(line) >= 8 && text.length <= 40 && SITE_WORDS.test(text);
 }
 
 const isNoise = (line) => {
   const text = line.normalize("NFKC").trim();
-  return !/[\p{L}\p{N}]/u.test(text) || isAd(line) || (text.length <= 40 && CREDIT.test(text) && !/[。!?]$/.test(text));
+  return !/[\p{L}\p{N}]/u.test(text) || readPicture(line) || isAd(line) || (text.length <= 40 && CREDIT.test(text) && !/[。!?]$/.test(text));
 };
 
 // 第一行不是廣告或轉載資訊的文字
@@ -304,7 +305,7 @@ let lastId = 0;
 // originals 是 Map(第幾行 → 日文標題)，用來和原網站的目錄對照。
 // page 是網頁寫明的 {no, title}，有的話整份內容就是那一話
 export function parseChapters(sources, page = null) {
-  const finish = (chapters) => chapters.map((chapter) => ({ original: "", ...chapter, id: lastId += 1, size: chapter.text.replace(/\s/g, "").length }));
+  const finish = (chapters) => chapters.map((chapter) => ({ original: "", ...chapter, id: lastId += 1, size: removePictures(chapter.text).replace(/\s/g, "").length, pictures: listPictures(chapter.text).length }));
   if (page) return { chapters: finish(sources.map(({ text }) => ({ number: null, page: page.no, title: page.title, text }))), notes: [] };
 
   const parts = sources.map((source) => ({ name: source.name, ...parseSource(source) })).filter((part) => part.chapters.length);

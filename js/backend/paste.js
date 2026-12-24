@@ -1,17 +1,20 @@
 // 把在其他地方翻譯好的章節存進書庫，不使用 AI
 import { UserError } from "./errors.js";
 import * as library from "./library.js";
+import * as pictures from "./pictures.js";
 import * as source from "./source.js";
 import * as store from "./store.js";
 import { splitLines } from "./text.js";
 import { SECTIONS } from "./translate.js";
 
 // 存入一話或很多話。先檢查全部內容，有問題就一話都不存。同一話有好幾份時，排在最後的當主要版本
-export async function savePasted({ book, book_title, book_url, chapters, toc }) {
+// pictures 是章節用到的圖片 [[檔名, 內容]]
+export async function savePasted({ book, book_title, book_url, chapters, toc, pictures: files = [] }) {
   const items = chapters.map((chapter) => ({ ...chapter, no: Number(chapter.no), title: chapter.title.trim(), text: chapter.text.trim() }));
   if (!items.length || items.some((item) => !item.text || !item.title || !(item.no >= 1))) throw new UserError("每一話都要有話數、標題和內容。");
 
   const target = book ? { book } : await newBook(book_title.trim(), book_url.trim());
+  await pictures.save(files); // 先存圖片，才不會有章節找不到圖片
   return store.change(() => {
     if (target.novel) library.createBook(target.book, target.novel, { title: book_title.trim(), source: library.PASTED, terms: [] });
     library.saveToc(target.book, toc);

@@ -12,6 +12,12 @@
 /* 對話的引號本身已經有留白，只縮排一格 */
 #read-body p.speech { text-indent: 1em; }
 #read-body p.space { height: 2em; }
+#read-body figure { width: min(100%, var(--width) * 1px, 92dvh * var(--width) / var(--height)); aspect-ratio: var(--width) / var(--height); margin: 1.5rem auto; }
+#read-body figure img { display: block; width: 100%; height: 100%; border-radius: 4px; }
+#read-body figure img:not([src]) { visibility: hidden; }
+#read-body figure.missing { display: grid; place-items: center; max-height: 12rem; border: 2px dashed var(--line); border-radius: 10px; }
+#read-body figure.missing::after { content: attr(title); padding: 1rem; color: var(--muted); font-size: 1rem; line-height: 1.6; text-align: center; }
+#read-body figure.missing img { display: none; }
 #read-body h2 { margin: 2.5rem 0 1rem; font-size: 1rem; text-align: center; color: var(--muted); }
 #read-body .note { font-size: .92em; color: var(--muted); }
 .pager { display: flex; justify-content: space-between; margin: 3rem 0 1rem; }
