@@ -8,5 +8,7 @@
   root.style.setProperty("--reader-font", JSON.stringify(font));
   root.lang = language ?? (browser === "zh" ? "zh-Hant" : ["ja", "ko"].includes(browser) ? browser : "en");
   // 手機和平板沒有鍵盤，改成顯示「貼上」按鈕和觸控的說明
-  root.classList.toggle("touch", matchMedia("(pointer: coarse)").matches);
+  const isTouch = matchMedia("(pointer: coarse)").matches;
+  root.classList.toggle("touch", isTouch);
+  root.classList.toggle("ios", isTouch && /iPhone|iPad|Mac/.test(navigator.userAgent)); // iPad 會自稱是 Mac
 }

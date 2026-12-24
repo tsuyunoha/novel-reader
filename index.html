@@ -124,7 +124,8 @@
         <h2>複製一話小說</h2>
         <p>到<a href="https://yomou.syosetu.com/" target="_blank" rel="noreferrer">成為小說家吧 ↗</a>（小説家になろう）找一部小說，打開其中一話。</p>
         <p class="for-keys">在那一頁按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 全選，再按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 複製。</p>
-        <p class="for-touch">在那一頁長按文字，選「全選」，再按「拷貝」或「複製」。</p>
+        <p class="for-ios">用下面的「一鍵複製」複製那一頁。iPhone 的網頁沒有「全選」，所以要先設定一次。</p>
+        <p class="for-android">在那一頁長按文字，選「全選」，再按「拷貝」或「複製」。</p>
       </li>
       <li>
         <h2>回到這裡貼上</h2>
@@ -154,11 +155,31 @@
       <button id="usage" aria-describedby="usage-tip" hidden><span id="battery" aria-hidden="true"><span id="battery-level"></span></span><span id="usage-count"></span></button>
       <div id="usage-tip" role="tooltip"></div>
     </div>
+    <details id="grab">
+      <summary>一鍵複製整頁</summary>
+      <p>設定一次，以後在小說網頁按一下就能複製整話。</p>
+      <div class="for-keys">
+        <p>按住這個按鈕，拖到瀏覽器上方的書籤列：</p>
+        <p><a class="button" id="grab-link" data-drag>複製這一話</a></p>
+        <p>之後打開小說的一話，按書籤列上的「複製這一話」，再回到這裡按 Ctrl+V。</p>
+        <p class="hint">看不到書籤列時，先按 Ctrl+Shift+B。</p>
+      </div>
+      <div class="for-ios">
+        <ol>
+          <li>先複製書籤的內容： <button type="button" id="grab-copy">複製書籤內容</button></li>
+          <li>在 Safari 打開任何一個網頁，按 <i class="icon share"></i>「分享」，選「加入書籤」，名稱改成「複製這一話」，再按「儲存」。</li>
+          <li>打開 Safari 的書籤，長按剛才的書籤，選「編輯」。把網址全部刪掉，貼上第 1 步複製的內容，按「完成」。</li>
+        </ol>
+        <p>設定好了。之後在 Safari 打開小說的一話，打開書籤，按「複製這一話」，再回到這裡按「貼上」。</p>
+        <p class="hint">從這個 App 打開的小說網頁找不到書籤時，先按畫面上的 Safari 圖示，改用 Safari 打開。網頁上出現綠色按鈕時，再按一下它。</p>
+      </div>
+    </details>
     <div class="drop">
       <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
       <p class="for-keys">在小說的章節網頁按 Ctrl+A、Ctrl+C，回到這裡按 Ctrl+V，就會開始翻譯。可以連續貼很多話，也可以一次貼上很多話的日文。</p>
       <button type="button" class="primary paste-button for-touch">貼上</button>
-      <p class="for-touch">在小說的章節網頁長按文字，全選、複製，再回到這裡按「貼上」，就會開始翻譯。可以連續貼很多話。翻譯時請停在這個畫面。</p>
+      <p class="for-ios">在小說的章節網頁按「複製這一話」，再回到這裡按「貼上」，就會開始翻譯。可以連續貼很多話。翻譯時請停在這個畫面。</p>
+      <p class="for-android">在小說的章節網頁長按文字，全選、複製，再回到這裡按「貼上」，就會開始翻譯。可以連續貼很多話。翻譯時請停在這個畫面。</p>
       <button type="button" id="choose-originals">選擇日文的 txt、md 檔（可多選）</button>
       <input id="original-files" type="file" accept=".txt,.md" multiple hidden>
     </div>
@@ -361,13 +382,14 @@
 
   <section id="view-help" hidden>
     <details open><summary>這個 App 能做什麼？</summary><p><strong>讀輕小說。</strong>把中文輕小說存進來，就會排成像書一樣好讀的版面，也會記住讀到哪裡，沒有網路也能看。已經有中文譯文時直接貼上就好，不需要 AI。</p><p><strong>附帶功能：用 AI 翻譯生肉。</strong>生肉就是還沒翻譯的日文原文。到日本的小說網站「成為小說家吧」（小説家になろう）複製一話，貼上後 AI 就會翻成中文。</p><p><strong>電腦和手機同步。</strong>設定一次免費的 GitHub 鑰匙，在電腦看到一半，拿起手機就能接著看。</p><p><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p></details>
-    <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-touch">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
+    <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-ios">在小說網站打開那一話，按書籤裡的「複製這一話」，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-android">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
     <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
     <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>
     <details><summary>角色名字翻得不對，或前後不一樣？</summary><p>在書名下面的「名詞對照表」修改，按「儲存」後，可以一起更新已經翻好的章節。</p></details>
     <details><summary>「AI 設定」右邊的電池是什麼？</summary><p>估計今天還能免費翻譯幾次。用完後會改用較低階的模型，隔天會重新計算。</p></details>
     <details><summary>已經有別處翻好的譯文？</summary><p>到「貼上譯文」一次貼上，或選擇 txt、md 檔，會自動分成一話一話。</p></details>
     <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「同步與備份」打開自動同步，每台裝置就會有相同的書庫和閱讀進度。也可以存成一個檔案，在另一台裝置用「選擇備份檔」讀取。</p></details>
+    <details><summary>可以用滑的嗎？</summary><p>可以。在「新增與管理」左右滑會換到隔壁的分頁；閱讀時往右滑會打開書庫，往左滑會收起來。</p><p class="for-keys">用滑鼠時，按住左右拖曳就好。想選取文字的話，按住一下再拖。</p></details>
     <details><summary>怎麼調整字型、大小和顏色？</summary><p>按左側右上角的齒輪，可以改字型、字體大小、每行字數和主題。</p><p class="for-keys">閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。</p></details>
     <details><summary>沒有網路時可以看嗎？</summary><p>可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。</p></details>
     <details><summary>出現錯誤怎麼辦？</summary><p>先照畫面上的說明試一次。還是不行時，按「複製錯誤內容」貼給幫忙的人看，裡面不會有您的金鑰。</p></details>

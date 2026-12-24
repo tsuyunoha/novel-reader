@@ -9,12 +9,14 @@ import { keepChinese } from "./bilingual.js";
 import { addDrafts, showDrafts, startDrafts, startQueue } from "./drafts.js";
 import { adoptLastPlace, forgetPlaces, loadLastPlace, rememberPlace, restorePlace, saveLastPlace, startKeys, stopMoving } from "./keys.js";
 import { describeUses, reloadTerms, showGlossary, startGlossary } from "./glossary.js";
+import { startGrab } from "./grab.js";
 import { addEvidence, changesManual, describeMoves, guessedChapters, planMoves, showNumbers } from "./numbers.js";
 import { readClipboard, watchPaste } from "./paste.js";
 import { showPreferences, startPreferences } from "./preferences.js";
 import { parseChapters, readFiles } from "./split.js";
 import { startSync } from "./sync.js";
 import { neededPages, pageLinks } from "./toc.js";
+import { startSwipe } from "./swipe.js";
 import { showUsage, startUsage } from "./usage.js";
 
 const manageViews = ["add", "paste", "backup", "help", "download"];
@@ -816,6 +818,8 @@ startDrafts({ readTarget, findBook, guard, showProgress, onSaved: openSaved, onF
 startKeys(toast);
 startGlossary({ guard, toast, startQueue, refresh });
 startUsage();
+startSwipe({ go, setNav });
+startGrab(toast);
 startBackup({ guard, toast, onRestored: finishRestoring, onRemoved: route });
 await startApp();
 state = await api.readState();
