@@ -39,6 +39,7 @@ const takeOver = () => new Promise((resolve) => {
 // 安裝
 
 let installEvent = null;
+for (const place of document.querySelectorAll(".ios-steps")) place.append($("ios-steps").content.cloneNode(true));
 
 // 這台裝置要怎麼安裝。Android 和電腦的瀏覽器準備好之後才會給安裝按鈕，在那之前先說明選單在哪裡
 function howToInstall() {
@@ -51,6 +52,7 @@ function howToInstall() {
 }
 
 function showHow() {
+  $("download-install").hidden = !installEvent;
   for (const node of $("install").querySelectorAll("[data-how]")) node.hidden = node.dataset.how !== howToInstall();
 }
 
@@ -71,14 +73,23 @@ addEventListener("beforeinstallprompt", (event) => {
   showHow();
 });
 addEventListener("appinstalled", () => $("install").close());
-$("install-button").onclick = async () => {
+$("install-button").onclick = $("download-install").onclick = async () => {
   await installEvent.prompt();
   installEvent = null; // 每個只能用一次
   showHow();
 };
 $("install-close").onclick = () => $("install").close();
 $("install").onclose = () => localStorage.setItem("install", "later");
-for (const id of ["open-install", "sync-install"]) $(id).onclick = () => openInstall();
+$("sync-install").onclick = () => openInstall();
+
+// 「如何下載」的分頁
+export async function showDownload() {
+  if ($("download-qr").firstChild) return;
+  const url = new URL("./", document.baseURI).href;
+  $("download-url").href = $("download-url").textContent = url;
+  const { drawCode } = await import("./qr.js");
+  $("download-qr").replaceChildren(await drawCode(`${url}?install`));
+}
 
 // 第一次用瀏覽器打開，或從手機掃 QR 碼進來時，直接說明怎麼安裝
 function offerInstall() {

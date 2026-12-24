@@ -17,13 +17,21 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 .touch nav:not(.closed) ~ #nav-shade { display: block; position: fixed; z-index: 1; inset: 0; background: rgb(0 0 0 / .25); cursor: pointer; }
 
 /* 安裝、更新、備份的提醒 */
-#install ol { padding-left: 1.5rem; }
-#install li { margin: .6rem 0; line-height: 1.8; }
+:is(.ios-steps, .card > ul) { margin: 0; }
+.card > ul { padding-left: 1.25rem; }
+.card > ul li { margin: .6rem 0; }
+.card > :first-child { margin-top: 0; }
+:is(.card, .card > ul, .ios-steps) > :last-child { margin-bottom: 0; }
+.address { display: flex; align-items: center; gap: 1.25rem; }
+.address p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.address .row { flex-wrap: wrap; }
+.ios-steps ol { padding-left: 1.5rem; }
+.ios-steps li { margin: .6rem 0; line-height: 1.8; }
 #install-button { width: 100%; padding-block: .75rem; font-size: 1.1rem; }
 #install-phone { display: flex; align-items: center; gap: 1rem; margin-top: 1.25rem; padding: 1rem; border-radius: 1rem; background: var(--side); }
 #install-phone p { margin: 0; }
-#install-qr { flex: none; width: 9rem; padding: .6rem; border-radius: .6rem; background: #fff; }
-#install-qr svg { display: block; width: 100%; height: auto; }
+:is(#install-qr, #download-qr) { flex: none; width: 9rem; padding: .6rem; border-radius: .6rem; background: #fff; }
+:is(#install-qr, #download-qr) svg { display: block; width: 100%; height: auto; }
 /* iPhone 上的按鈕圖示 */
 .icon { display: inline-block; width: 1.5em; height: 1.5em; vertical-align: -.4em; background: var(--accent); mask: var(--icon) center / contain no-repeat; }
 .icon.more { --icon: url("../icons/more.svg"); }
@@ -32,9 +40,9 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 .notice { position: fixed; z-index: 4; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--side); }
 :is(#backup-reminder, #sync-alert) { border-color: var(--warning); color: var(--warning); font-size: .95rem; white-space: normal; }
 
-/* 同步、備份、還原、匯出或刪除各自一框 */
-#view-backup .card { margin-bottom: 1.5rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 1rem; }
-#view-backup h2 { margin: 0 0 .75rem; color: var(--accent); font-size: 1.2rem; }
+/* 一個主題一框 */
+.card { margin-bottom: 1.5rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 1rem; }
+.card h2 { margin: 0 0 .75rem; color: var(--accent); font-size: 1.2rem; }
 #view-backup .row { flex-wrap: wrap; margin-top: 1.25rem; }
 .drop .paste-button { margin-bottom: 1rem; }
 .paste-button { min-width: 10rem; padding-block: .75rem; font-size: 1.1rem; }
@@ -58,11 +66,11 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 #sync-qr svg { display: block; width: 100%; height: auto; }
 
 @media (max-width: 600px) {
-  #view-backup .card { padding: 1rem 1.1rem 1.25rem; }
+  .card { padding: 1rem 1.1rem 1.25rem; }
   main { padding-inline: calc(1.1rem + env(safe-area-inset-left)) calc(1.1rem + env(safe-area-inset-right)); }
   #toggle-nav.away { opacity: 0; visibility: hidden; }
   .drop { padding: 1.5rem 1rem; }
-  .tabs { gap: 0 1.1rem; }
+  .tabs { gap: 0 .55rem; justify-content: space-between; }
   #guide > li { padding-left: 2.6rem; }
   #where { right: 1rem; max-width: calc(100vw - 5.5rem); }
   #message { flex-wrap: wrap; }

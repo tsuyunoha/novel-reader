@@ -1,6 +1,6 @@
 import { locale, t, translateMessage } from "./i18n.js";
 import { api } from "./api.js";
-import { startApp } from "./app.js";
+import { showDownload, startApp } from "./app.js";
 import { showBackup, showReminder, startBackup } from "./backup.js";
 import { $, element } from "./dom.js";
 import { isNarrow } from "./device.js";
@@ -17,7 +17,7 @@ import { startSync } from "./sync.js";
 import { neededPages, pageLinks } from "./toc.js";
 import { showUsage, startUsage } from "./usage.js";
 
-const manageViews = ["add", "paste", "backup", "help"];
+const manageViews = ["add", "paste", "backup", "help", "download"];
 const views = [...manageViews, "read", "glossary", "numbers"];
 let state = { books: [], settings: null, usage: null };
 let lastBook = "";
@@ -43,6 +43,10 @@ function say(text, isError = false, detail = "") {
 }
 
 $("close-message").onclick = () => say("");
+$("copy-url").onclick = async () => {
+  await navigator.clipboard.writeText($("download-url").href);
+  toast(t("已複製"));
+};
 
 // 完成的提示：5 秒後自動消失
 let toastTimer;
@@ -771,6 +775,7 @@ const route = guard(async () => {
     await showDrafts();
   }
   if (view === "backup") await showBackup(state.books, lastBook);
+  if (view === "download") await showDownload();
   showGuide();
   const isManaging = manageViews.includes(view);
   $("manage").hidden = !isManaging;

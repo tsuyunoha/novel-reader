@@ -101,6 +101,7 @@
       <a href="#paste">貼上譯文</a>
       <a href="#backup">同步與備份</a>
       <a href="#help">怎麼用</a>
+      <a href="#download">如何下載</a>
     </div>
   </header>
 
@@ -212,7 +213,7 @@
     <section class="card">
       <h2>自動同步</h2>
       <div id="sync-off">
-        <p>電腦和手機共用同一個書庫和閱讀進度。資料放在您自己 GitHub 帳號的私人專案，只有您看得到。AI 金鑰不會同步。</p>
+        <p>每台裝置會把書庫和閱讀進度存到您自己 GitHub 帳號的私人專案，其他裝置再從那裡更新，所以電腦和手機看到的都一樣。只有您看得到，AI 金鑰不會同步。</p>
         <div class="for-touch">
           <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機拍下畫面上的 QR 碼。</p>
           <button class="primary" id="sync-scan">拍 QR 碼連接</button>
@@ -273,6 +274,44 @@
     </form>
   </section>
 
+  <section id="view-download" hidden>
+    <section class="card">
+      <p>這是網頁做的 App，不用到商店下載，打開下面的網址就能用。安裝後會有自己的圖示，也會自動更新。</p>
+      <div class="address">
+        <div id="download-qr"></div>
+        <div>
+          <p>用手機的相機掃描，就能在手機上打開。</p>
+          <p><a id="download-url"></a></p>
+          <div class="row"><button id="copy-url">複製網址</button><button class="primary" id="download-install" hidden>安裝到這台裝置</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Windows</h2>
+      <ul>
+        <li><strong>安裝</strong>：用 Edge 或 Chrome 打開網址，按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。之後從開始功能表打開。</li>
+        <li><strong>不安裝</strong>：直接在瀏覽器使用也可以，但要自己加入書籤，下次才找得到。按網址列右邊的星號就能加入。</li>
+      </ul>
+      <p class="hint">小說存在使用的瀏覽器裡，請固定用同一個瀏覽器。</p>
+    </section>
+    <section class="card">
+      <h2>iPhone、iPad</h2>
+      <p>iPhone 和 iPad 要自己加到主畫面，照下面三步做一次就好，之後會自動更新。</p>
+      <div class="ios-steps"></div>
+    </section>
+    <section class="card">
+      <h2>Android</h2>
+      <p>用 Chrome 打開網址，按右上角的選單，選「安裝應用程式」或「加到主畫面」。</p>
+    </section>
+    <section class="card">
+      <h2>Mac</h2>
+      <ul>
+        <li><strong>Chrome</strong>：按網址列右邊的安裝圖示。</li>
+        <li><strong>Safari</strong>：在上方選單列選「檔案」→「加入 Dock」，之後從 Dock 打開。那裡的書庫和 Safari 是分開的，所以請先加入再開始使用。</li>
+      </ul>
+    </section>
+  </section>
+
   <article id="view-read" hidden>
     <header>
       <p id="read-book"></p>
@@ -317,7 +356,7 @@
   </section>
 
   <section id="view-help" hidden>
-    <button id="open-install">安裝到手機或電腦</button>
+    <details open><summary>這個 App 是怎麼運作的？</summary><p>小說存在您的裝置裡；打開自動同步後，會用您自己 GitHub 帳號的私人專案當中繼，讓電腦和手機有相同的書庫和閱讀進度。</p></details>
     <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-touch">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
     <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
     <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>
@@ -336,12 +375,7 @@
   <p>裝好後有自己的圖示，全螢幕打開，沒有網路也能閱讀。</p>
   <div data-how="ios">
     <p>iPhone 和 iPad 要自己加到主畫面，照下面三步做一次就好，之後會自動更新。</p>
-    <ol>
-      <li>按 <i class="icon more"></i>，再按 <i class="icon share"></i>「分享」。沒有 <i class="icon more"></i> 時，直接按 <i class="icon share"></i>。</li>
-      <li>往下捲，按 <i class="icon add"></i>「加入主畫面」。</li>
-      <li>打開「以網頁 App 開啟」，再按「加入」。</li>
-    </ol>
-    <p class="hint">請在 Safari 裡操作。之後都從主畫面的圖示打開，那裡的書庫和瀏覽器是分開的。</p>
+    <div class="ios-steps"></div>
   </div>
   <p data-how="android">用 Chrome 或 Edge 第一次打開時，點一下畫面，大約 30 秒後這裡會出現安裝按鈕。不想等的話，按瀏覽器右上角的選單，選「安裝應用程式」或「加到主畫面」。</p>
   <p data-how="desktop">用 Chrome 或 Edge 第一次打開時，點一下畫面，大約 30 秒後這裡會出現安裝按鈕。不想等的話，按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。</p>
@@ -387,6 +421,15 @@
   <p>同時只能在一個視窗使用，才不會互相蓋掉修改。</p>
   <div class="row"><button class="primary" id="busy-take">改在這裡使用</button></div>
 </dialog>
+
+<template id="ios-steps">
+  <ol>
+    <li>按 <i class="icon more"></i>，再按 <i class="icon share"></i>「分享」。沒有 <i class="icon more"></i> 時，直接按 <i class="icon share"></i>。</li>
+    <li>往下捲，按 <i class="icon add"></i>「加入主畫面」。</li>
+    <li>打開「以網頁 App 開啟」，再按「加入」。</li>
+  </ol>
+  <p class="hint">請在 Safari 裡操作。之後都從主畫面的圖示打開，那裡的書庫和瀏覽器是分開的。</p>
+</template>
 
 <template id="key-steps">
   <ol>
