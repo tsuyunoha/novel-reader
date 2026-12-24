@@ -38,25 +38,53 @@ const takeOver = () => new Promise((resolve) => {
 // 安裝
 
 let installEvent = null;
+
+// 這台裝置要怎麼安裝。Android 和電腦的瀏覽器準備好之後才會給安裝按鈕，在那之前先說明選單在哪裡
+function howToInstall() {
+  if (isApp) return "";
+  if (installEvent) return "button";
+  if (isIos) return "ios";
+  if (isMac && isSafari) return "mac";
+  if (isTouch) return "android";
+  return /Chrom/.test(navigator.userAgent) ? "desktop" : "";
+}
+
+function showHow() {
+  for (const node of $("install").querySelectorAll("[data-how]")) node.hidden = node.dataset.how !== howToInstall();
+}
+
+// 打開安裝說明。電腦上附 QR 碼，讓手機掃描
+export async function openInstall() {
+  showHow();
+  $("install-phone").hidden = isTouch && !isApp;
+  $("install-close").textContent = isApp ? t("關閉") : t("先不要");
+  if (!$("install").open) $("install").showModal();
+  if ($("install-phone").hidden || $("install-qr").firstChild) return;
+  const { drawCode } = await import("./qr.js");
+  $("install-qr").replaceChildren(await drawCode(new URL("./?install", document.baseURI).href));
+}
+
 addEventListener("beforeinstallprompt", (event) => {
   event.preventDefault();
   installEvent = event;
-  showInstall();
+  showHow();
 });
-addEventListener("appinstalled", () => { $("install").hidden = true; });
-
-function showInstall() {
-  // iPhone 和 Mac 的 Safari 沒有安裝按鈕，要使用者自己從選單加入
-  const how = isApp ? "" : installEvent ? "button" : isIos ? "ios" : isMac && isSafari ? "mac" : "";
-  $("install").hidden = !how || localStorage.getItem("install") === "later";
-  for (const node of $("install").querySelectorAll("[data-how]")) node.hidden = node.dataset.how !== how;
-}
-
-$("install-button").onclick = () => installEvent.prompt();
-$("install-later").onclick = () => {
-  localStorage.setItem("install", "later");
-  showInstall();
+addEventListener("appinstalled", () => $("install").close());
+$("install-button").onclick = async () => {
+  await installEvent.prompt();
+  installEvent = null; // 每個只能用一次
+  showHow();
 };
+$("install-close").onclick = () => $("install").close();
+$("install").onclose = () => localStorage.setItem("install", "later");
+for (const id of ["open-install", "sync-install"]) $(id).onclick = () => openInstall();
+
+// 第一次用瀏覽器打開，或從手機掃 QR 碼進來時，直接說明怎麼安裝
+function offerInstall() {
+  const isAsked = new URLSearchParams(location.search).has("install");
+  if (isAsked) history.replaceState(null, "", location.pathname + location.hash);
+  if (howToInstall() && (isAsked || localStorage.getItem("install") !== "later")) openInstall();
+}
 
 // 離線使用和更新
 
@@ -99,11 +127,11 @@ export function keepAwake(wanted) {
 
 // 打開書庫。書庫正在另一個視窗使用時，會等使用者決定
 export async function startApp() {
-  showInstall();
   startOffline().catch(() => {}); // 不能離線使用時，其他功能不受影響
   // 重新整理時，前一個頁面可能還沒放開，所以等一下
   if (!await lock({ signal: AbortSignal.timeout(1500) })) await takeOver();
   await open();
   // 請瀏覽器在空間不足時不要清掉書庫。Firefox 會詢問使用者
   await navigator.storage?.persist?.();
+  offerInstall();
 }

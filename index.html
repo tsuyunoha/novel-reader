@@ -59,7 +59,7 @@
     <fieldset>
       <legend>語言</legend>
       <div id="languages" class="choices">
-        <button type="button" lang="zh-Hant" data-language="zh-Hant">中文</button>
+        <button type="button" lang="zh-Hant" data-language="zh-Hant">繁體中文</button>
         <button type="button" lang="ja" data-language="ja">日本語</button>
         <button type="button" lang="ko" data-language="ko">한국어</button>
         <button type="button" lang="en" data-language="en">English</button>
@@ -77,6 +77,7 @@
     <button id="reset-reading">全部恢復預設</button>
   </div>
 </nav>
+<div id="nav-shade" aria-hidden="true"></div>
 <div id="where" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
 <div id="resume" class="notice" hidden><span id="resume-text"></span><button class="primary" id="resume-button">接著讀</button><button id="resume-close" aria-label="關閉">✕</button></div>
@@ -104,26 +105,6 @@
   </header>
 
   <section id="view-add" hidden>
-    <div id="install" hidden>
-      <div data-how="button">
-        <h2>安裝成 App</h2>
-        <p>安裝後有自己的圖示和視窗，沒有網路也能打開閱讀。</p>
-      </div>
-      <div data-how="ios">
-        <h2>先加入主畫面</h2>
-        <ol>
-          <li>按瀏覽器的分享按鈕，選「加入主畫面」。</li>
-          <li>打開「以網頁 App 開啟」，再按「加入」。沒打開的話，之後會變成用瀏覽器開啟。</li>
-          <li>之後都從主畫面的圖示打開。</li>
-        </ol>
-        <p>主畫面的 App 和瀏覽器的書庫是分開的，所以請先加入再開始使用。只在瀏覽器裡用的話，7 天沒打開，小說可能會被清掉。</p>
-      </div>
-      <div data-how="mac">
-        <h2>先加入 Dock</h2>
-        <p>在上方選單列選「檔案」→「加入 Dock」，之後從 Dock 打開。Dock 的 App 和 Safari 的書庫是分開的，所以請先加入再開始使用。</p>
-      </div>
-      <div class="row"><button class="primary" id="install-button" data-how="button">安裝</button><button id="install-later">先不要</button></div>
-    </div>
     <ol id="guide" hidden>
       <li id="guide-key">
         <h2>填入免費的 Gemini 金鑰</h2>
@@ -240,7 +221,7 @@
         <summary>第一次設定</summary>
         <ol>
           <li><a href="https://github.com/new?name=novel-library&amp;visibility=private" target="_blank" rel="noreferrer">建立私人專案</a>。確認是「Private」，再按最下面的「Create repository」。</li>
-          <li><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">產生鑰匙</a>。在「Repository access」選「Only select repositories」，選 novel-library，再按最下面的「Generate token」。</li>
+          <li><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">產生鑰匙</a>。GitHub 會先確認身分。進去後往下捲到頁面中間的「Repository access」，選「Only select repositories」，再從選單選 novel-library，最後按最下面的「Generate token」。如果看到一長串 repo、workflow 的勾選框，就是開到舊的頁面，請再按一次這個連結。</li>
           <li>複製鑰匙，貼到這裡。</li>
         </ol>
         <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
@@ -250,7 +231,7 @@
       <p id="sync-status" role="status"></p>
       <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
       <div id="sync-code" hidden>
-        <p>手機：從主畫面打開這個 App，到「同步與備份」按「拍 QR 碼連接」。</p>
+        <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與備份」按「拍 QR 碼連接」。</p>
         <div id="sync-qr"></div>
         <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台的「第一次設定」第 3 步。</p>
         <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
@@ -322,6 +303,7 @@
   </section>
 
   <section id="view-help" hidden>
+    <button id="open-install">安裝到手機或電腦</button>
     <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-touch">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
     <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
     <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>
@@ -334,6 +316,28 @@
     <details><summary>出現錯誤怎麼辦？</summary><p>先照畫面上的說明試一次。還是不行時，按「複製錯誤內容」貼給幫忙的人看，裡面不會有您的金鑰。</p></details>
   </section>
 </main>
+
+<dialog id="install" aria-labelledby="install-title">
+  <h2 id="install-title">安裝成 App</h2>
+  <p>裝好後有自己的圖示，全螢幕打開，沒有網路也能閱讀。</p>
+  <div data-how="ios">
+    <ol>
+      <li>按 <i class="icon more"></i>，再按 <i class="icon share"></i>「分享」。沒有 <i class="icon more"></i> 時，直接按 <i class="icon share"></i>。</li>
+      <li>往下捲，按 <i class="icon add"></i>「加入主畫面」。</li>
+      <li>打開「以網頁 App 開啟」，再按「加入」。</li>
+    </ol>
+    <p class="hint">請在 Safari 裡操作。之後都從主畫面的圖示打開，那裡的書庫和瀏覽器是分開的。</p>
+  </div>
+  <p data-how="android">按瀏覽器右上角的選單，選「安裝應用程式」或「加到主畫面」。</p>
+  <p data-how="desktop">按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。</p>
+  <p data-how="mac">在上方選單列選「檔案」→「加入 Dock」，之後從 Dock 打開。那裡的書庫和 Safari 是分開的，所以請先加入再開始使用。</p>
+  <button class="primary" id="install-button" data-how="button">安裝到這台裝置</button>
+  <div id="install-phone" hidden>
+    <div id="install-qr"></div>
+    <p><strong>裝到手機</strong><br>用手機的相機掃描，再照手機上的說明安裝。</p>
+  </div>
+  <div class="row"><button id="install-close"></button></div>
+</dialog>
 
 <dialog id="toc-dialog" aria-labelledby="toc-title">
   <h2 id="toc-title">需要原網站的目錄</h2>

@@ -90,8 +90,8 @@ export async function startSync({ guard, say, toast, onChange }) {
   $("sync-photo").onchange = guard(async () => {
     const [photo] = $("sync-photo").files;
     if (!photo) return;
-    const { readCode } = await import("./qr.js");
-    const token = await readCode(photo);
+    const { readKey } = await import("./qr.js");
+    const token = await readKey(photo);
     $("sync-photo").value = "";
     if (!token) throw new Error(t("照片裡找不到 QR 碼。請靠近一點，讓 QR 碼佔滿畫面，再拍一次。"));
     await connect(token);
@@ -107,8 +107,8 @@ export async function startSync({ guard, say, toast, onChange }) {
   $("sync-share").onclick = guard(async () => {
     const isOpen = !$("sync-code").hidden;
     if (!isOpen) {
-      const { drawCode } = await import("./qr.js");
-      $("sync-qr").replaceChildren(await drawCode(connection.token));
+      const { drawCode, KEY_PREFIX } = await import("./qr.js");
+      $("sync-qr").replaceChildren(await drawCode(KEY_PREFIX + connection.token));
     }
     $("sync-code").hidden = isOpen;
   });

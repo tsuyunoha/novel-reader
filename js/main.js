@@ -731,6 +731,7 @@ function setNav(open) {
 }
 
 $("toggle-preferences").onclick = () => showPreferences($("preferences").hidden);
+$("nav-shade").onclick = () => setNav(false); // iPhone 上，按沒有按鈕的空白處不會傳到下面的監聽
 $("toggle-nav").onclick = () => setNav($("nav").classList.contains("closed"));
 setNav(!isNarrow && localStorage.getItem("nav") !== "closed");
 

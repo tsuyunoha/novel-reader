@@ -15,6 +15,7 @@ const familyOf = (font) => (bundled.includes(font) ? font : `imported ${font}`);
 function apply() {
   const root = document.documentElement;
   root.dataset.theme = settings.theme;
+  root.dataset.font = settings.font;
   document.querySelector("meta[name=theme-color]").content = getComputedStyle(document.body).backgroundColor; // 手機狀態列的顏色
   root.style.setProperty("--font-size", settings.size);
   root.style.setProperty("--line-width", settings.width);

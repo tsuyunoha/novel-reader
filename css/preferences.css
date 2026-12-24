@@ -13,7 +13,7 @@
 #preferences label:first-of-type { margin-top: 0; }
 #preferences output { float: right; color: var(--muted); font-weight: 400; }
 #preferences input[type="range"] { padding: 0; accent-color: var(--accent); }
-#preferences .hint { margin: .5rem 0 0; font-size: .85rem; }
+#preferences .hint { margin: .5rem 0 0; font-size: .925rem; }
 
 /* 所有選項直接排開，按一下就套用 */
 .choices { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem; }

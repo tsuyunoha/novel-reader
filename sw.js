@@ -1,6 +1,6 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES 由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "03c887cd2fc7";
+const VERSION = "efb12918297c";
 const FILES = [
   "./",
   "css/device.css",
@@ -14,8 +14,11 @@ const FILES = [
   "icons/180.png",
   "icons/192.png",
   "icons/512.png",
+  "icons/add.svg",
   "icons/icon.svg",
   "icons/maskable.png",
+  "icons/more.svg",
+  "icons/share.svg",
   "js/api.js",
   "js/app.js",
   "js/backend/ai.js",
@@ -69,7 +72,7 @@ const FILES = [
 
 const PREFIX = "novel-reader-";
 const APP = `${PREFIX}app-${VERSION}`;
-const FONTS = `${PREFIX}fonts`; // 其他字型，選用時才下載
+const FONTS = `${PREFIX}fonts-2`; // 其他字型，選用時才下載。字型檔有改時，數字要加一
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(APP).then((cache) => cache.addAll(FILES.map((path) => new Request(path, { cache: "reload" })))));
