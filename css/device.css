@@ -1,6 +1,6 @@
 /* 依裝置調整：手機、平板，以及安裝成 App 時 */
 html.touch .for-keys, html:not(.touch) .for-touch { display: none; }
-html:not(.ios) .for-ios, html:is(.ios, :not(.touch)) .for-android, html.touch #grab { display: none; }
+html:not(.ios) .for-ios, html:is(.ios, :not(.touch)) .for-android { display: none; }
 
 main { height: 100dvh; }
 body { overscroll-behavior: none; } /* 往下拉時不會重新整理 */
@@ -21,10 +21,8 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 :is(#books, #preferences) { overscroll-behavior: contain; }
 .touch nav:not(.closed) ~ main { overflow: hidden; } /* 書庫打開時，後面的內文不能動 */
 
-#grab { margin-top: 1.5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 8px; }
 #next-originals p { margin: 1.5rem 0 .5rem; font-weight: 600; }
 #next-originals .button { white-space: normal; }
-#grab-link { display: inline-block; cursor: grab; }
 
 /* 書庫打開時蓋住後面的內文，按一下就收起 */
 .touch nav:not(.closed) ~ #nav-shade { display: block; position: fixed; z-index: 1; inset: 0; background: rgb(0 0 0 / .25); cursor: pointer; }

@@ -106,7 +106,7 @@
   </header>
 
   <section id="view-add" hidden>
-    <p class="hint" id="add-lead">把生肉翻成中文。生肉就是還沒翻譯的日文原文，請到日本的小說網站<a href="https://yomou.syosetu.com/" target="_blank" rel="noreferrer">成為小說家吧 ↗</a>（小説家になろう）複製。已經有中文譯文時，改用<a href="#paste">貼上譯文</a>。</p>
+    <p class="hint" id="add-lead">看不懂原文時，用 AI 翻譯生肉。生肉就是還沒翻譯的原文，請到小說網站複製，例如日本的<a href="https://yomou.syosetu.com/" target="_blank" rel="noreferrer">成為小說家吧 ↗</a>（小説家になろう）。已經看得懂的小說，改用<a href="#paste">貼上譯文</a>。</p>
     <ol id="guide" hidden>
       <li id="guide-key">
         <h2>填入免費的 Gemini 金鑰</h2>
@@ -155,27 +155,22 @@
       <button id="usage" aria-describedby="usage-tip" hidden><span id="battery" aria-hidden="true"><span id="battery-level"></span></span><span id="usage-count"></span></button>
       <div id="usage-tip" role="tooltip"></div>
     </div>
+    <div id="translate-languages">
+      <label>原文的語言<select id="language-from"></select></label>
+      <span aria-hidden="true">→</span>
+      <label>翻譯成<select id="language-to"></select></label>
+    </div>
     <div id="next-originals" hidden>
       <p>接著翻下一話：</p>
       <div class="page-links"></div>
     </div>
-    <details id="grab">
-      <summary>一鍵複製整頁</summary>
-      <p>設定一次，以後在小說網頁按一下就能複製整話。</p>
-      <div class="for-keys">
-        <p>按住這個按鈕，拖到瀏覽器上方的書籤列：</p>
-        <p><a class="button" id="grab-link" data-drag>複製這一話</a></p>
-        <p>之後打開小說的一話，按書籤列上的「複製這一話」，再回到這裡按 Ctrl+V。</p>
-        <p class="hint">看不到書籤列時，先按 Ctrl+Shift+B。</p>
-      </div>
-    </details>
     <div class="drop">
       <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
-      <p class="for-keys">在小說的章節網頁按 Ctrl+A、Ctrl+C，回到這裡按 Ctrl+V，就會開始翻譯。可以連續貼很多話，也可以一次貼上很多話的日文。</p>
+      <p class="for-keys">在小說的章節網頁按 Ctrl+A、Ctrl+C，回到這裡按 Ctrl+V，就會開始翻譯。可以連續貼很多話，也可以一次貼上很多話。</p>
       <button type="button" class="primary paste-button for-touch">貼上</button>
       <p class="for-ios">在小說的章節網頁，從標題長按、拖曳選到內文最後，按「拷貝」，再回到這裡按「貼上」，就會開始翻譯。可以連續貼很多話。翻譯時請停在這個畫面。</p>
       <p class="for-android">在小說的章節網頁長按文字，全選、複製，再回到這裡按「貼上」，就會開始翻譯。可以連續貼很多話。翻譯時請停在這個畫面。</p>
-      <button type="button" id="choose-originals">選擇日文的 txt、md 檔（可多選）</button>
+      <button type="button" id="choose-originals">選擇原文的 txt、md 檔（可多選）</button>
       <input id="original-files" type="file" accept=".txt,.md" multiple hidden>
     </div>
     <form id="add-form" hidden>
@@ -184,8 +179,10 @@
       <label for="add-book">這是哪一部小說</label>
       <select id="add-book"></select>
       <div id="add-new">
-        <label for="add-url">小說網址</label>
+        <label for="add-url">網址（「成為小說家吧」的小說）</label>
         <input id="add-url" type="url" placeholder="https://ncode.syosetu.com/n1234ab/">
+        <label for="add-title">或填書名（其他小說）</label>
+        <input id="add-title">
       </div>
       <button class="primary" id="add-start"></button>
     </form>
@@ -202,16 +199,17 @@
     <label for="paste-book">存進哪一部小說</label>
     <select id="paste-book"></select>
     <div id="new-book">
-      <label for="book-title">中文書名</label>
+      <label for="book-title">書名</label>
       <input id="book-title">
       <label for="book-url">小說網址（選填）</label>
       <input id="book-url" type="url" placeholder="https://ncode.syosetu.com/n1234ab/">
     </div>
     <div class="drop">
       <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
-      <p class="for-keys">複製翻好的內容，在這裡按 Ctrl+V。一段日文、一段中文的內容會只留下中文。</p>
+      <p class="for-keys">複製翻好的內容，在這裡按 Ctrl+V。</p>
       <button type="button" class="primary paste-button for-touch">貼上</button>
-      <p class="for-touch">複製翻好的內容，在這裡按「貼上」。一段日文、一段中文的內容會只留下中文。</p>
+      <p class="for-touch">複製翻好的內容，在這裡按「貼上」。</p>
+      <p id="keep-hint">一段日文、一段中文的內容，會只留下中文。</p>
       <button type="button" id="choose-files">選擇 txt、md 檔（可多選）</button>
       <input id="text-files" type="file" accept=".txt,.md" multiple hidden>
     </div>
@@ -278,7 +276,8 @@
     <section class="card">
       <h2>匯入小說</h2>
       <p>選擇之前匯出的檔案，裡面的小說就會加進這台裝置。換手機或電腦時，可以這樣搬過去。原本的譯文都會留著。</p>
-      <div class="row"><button class="primary" id="restore">選擇匯出的檔案</button><button id="restore-folder">選擇 Windows 版的「書庫」資料夾</button></div>
+      <button class="primary for-touch" id="restore">選擇匯入的檔案</button>
+      <button class="primary for-keys" id="restore-any">選擇壓縮檔或資料夾</button>
       <input id="restore-file" type="file" accept=".zip,application/zip" hidden>
       <input id="restore-files" type="file" webkitdirectory hidden>
     </section>
@@ -357,16 +356,16 @@
   <section id="view-glossary" hidden>
     <h1>名詞對照表</h1>
     <p id="glossary-book"></p>
-    <p class="hint">之後翻譯的章節會沿用這裡的譯名。修改中文後按「儲存」，會先列出章節裡要更新幾處，確認後才更新。「舊譯名」是章節裡要換掉的寫法，也可以自己填，用「、」分開。</p>
+    <p class="hint">之後翻譯的章節會沿用這裡的譯名。修改譯名後按「儲存」，會先列出章節裡要更新幾處，確認後才更新。「舊譯名」是章節裡要換掉的寫法，也可以自己填，用「、」分開。</p>
     <table>
-      <thead><tr><th>日文</th><th>中文</th><th>類型</th><th>舊譯名</th><th>來源</th><th></th></tr></thead>
+      <thead><tr><th>原文</th><th>譯名</th><th>類型</th><th>舊譯名</th><th>來源</th><th></th></tr></thead>
       <tbody id="terms"></tbody>
     </table>
     <div class="row"><button id="add-term">新增名詞</button><button class="primary" id="save-terms">儲存</button><button id="rename-terms">更新譯文…</button><button id="find-terms">從譯文整理名詞…</button></div>
   </section>
 
   <section id="view-help" hidden>
-    <details open><summary>這個 App 能做什麼？</summary><p><strong>讀輕小說。</strong>把中文輕小說存進來，就會排成像書一樣好讀的版面，也會記住讀到哪裡，沒有網路也能看。已經有中文譯文時直接貼上就好，不需要 AI。</p><p><strong>附帶功能：用 AI 翻譯生肉。</strong>生肉就是還沒翻譯的日文原文。到日本的小說網站「成為小說家吧」（小説家になろう）複製一話，貼上後 AI 就會翻成中文。</p><p><strong>電腦和手機同步。</strong>設定一次免費的 GitHub 鑰匙，在電腦看到一半，拿起手機就能接著看。</p><p><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p></details>
+    <details open><summary>這個 App 能做什麼？</summary><p><strong>讀輕小說。</strong>這是輕小說閱讀器，不管哪一種語言的小說，貼上就會排成像書一樣好讀的版面。它會記住您讀到哪裡，沒有網路也能看。</p><p><strong>輔助功能：用 AI 翻譯生肉。</strong>生肉就是還沒翻譯的原文，例如日本網站「成為小說家吧」（小説家になろう）的小說。看不懂原文時，複製一話貼上，AI 就會翻成您選的語言。不需要翻譯的話，可以不用這個功能。</p><p><strong>電腦和手機同步。</strong>設定一次免費的 GitHub 鑰匙，在電腦看到一半，拿起手機就能接著看。</p><p><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p></details>
     <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-ios">在小說網站打開那一話，從標題長按、拖曳選到內文最後，按「拷貝」，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-android">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
     <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
     <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>
@@ -434,6 +433,16 @@
     <button value="md">方便閱讀的文字檔（md）</button>
   </div>
   <div class="row"><button id="export-close">關閉</button></div>
+</dialog>
+
+<dialog id="restore-dialog" aria-labelledby="restore-title">
+  <h2 id="restore-title">要匯入哪一種？</h2>
+  <div class="export-types">
+    <button class="primary" id="restore-zip">壓縮檔（zip）</button>
+    <button id="restore-folder">資料夾</button>
+  </div>
+  <p class="hint">解壓縮過的檔案，或舊 Windows 版的「書庫」，請選資料夾。</p>
+  <div class="row"><button id="restore-close">關閉</button></div>
 </dialog>
 
 <dialog id="busy" aria-labelledby="busy-title">

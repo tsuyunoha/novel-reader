@@ -1,5 +1,6 @@
 // AI 設定，以及呼叫 Gemini、Claude、OpenAI
 import { ChapterError, HttpError, NetworkError, UserError } from "./errors.js";
+import { choose } from "./languages.js";
 import { fetchJson, streamJson } from "./net.js";
 import * as store from "./store.js";
 import * as usage from "./usage.js";
@@ -27,7 +28,7 @@ const describe = (model) => (model.includes("lite") ? `${model}（輕量模型�
 function loadSettings() {
   const saved = store.readJson(SETTINGS) ?? {};
   const providers = Object.fromEntries(Object.entries(PROVIDERS).map(([id, { model }]) => [id, { model, key: "", ...saved.providers?.[id] }]));
-  return { provider: saved.provider ?? "gemini", providers };
+  return { provider: saved.provider ?? "gemini", providers, languages: saved.languages };
 }
 
 // 給頁面用的設定，不含金鑰本身
@@ -38,6 +39,10 @@ export function publicSettings() {
     providers: Object.fromEntries(Object.entries(providers).map(([id, { model, key }]) => [id, { name: PROVIDERS[id].name, model, has_key: Boolean(key) }])),
   };
 }
+
+// 翻譯的語言 {from, to}
+export const languages = () => choose(loadSettings().languages);
+export const saveLanguages = ({ from, to }) => store.change(() => store.writeJson(SETTINGS, { ...loadSettings(), languages: { from, to } }));
 
 // 給頁面顯示的估計用量。沒有使用 Gemini 時回傳 null
 export function publicUsage() {

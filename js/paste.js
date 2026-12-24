@@ -1,6 +1,5 @@
 // 讀取剪貼簿，把從小說網頁複製的內容整理成純文字。注音（ruby）會變成「漢字《讀音》」。
 import { t } from "./i18n.js";
-import { unpack } from "./grab.js";
 
 function toText(element) {
   const copy = element.cloneNode(true);
@@ -53,8 +52,7 @@ function readToc(page) {
 }
 
 // 從剪貼簿的內容取出 {url, title, text, toc}。看不出來的欄位是空字串，toc 只有目錄頁才有。
-export function readClipboard(copied) {
-  const clipboard = unpack(copied);
+export function readClipboard(clipboard) {
   const page = new DOMParser().parseFromString(clipboard.getData("text/html"), "text/html");
   const sections = [...page.querySelectorAll(".p-novel__text")];
   if (!sections.length) {

@@ -1,6 +1,6 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES 由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "8c2cd3572b9e";
+const VERSION = "0f8790f95722";
 const FILES = [
   "./",
   "css/device.css",
@@ -29,6 +29,7 @@ const FILES = [
   "js/backend/github.js",
   "js/backend/index.js",
   "js/backend/job.js",
+  "js/backend/languages.js",
   "js/backend/library.js",
   "js/backend/merge.js",
   "js/backend/names.js",
@@ -50,12 +51,12 @@ const FILES = [
   "js/drafts.js",
   "js/files.js",
   "js/glossary.js",
-  "js/grab.js",
   "js/i18n.js",
   "js/keys.js",
   "js/lang/en.js",
   "js/lang/ja.js",
   "js/lang/ko.js",
+  "js/languages.js",
   "js/main.js",
   "js/numbers.js",
   "js/paste.js",

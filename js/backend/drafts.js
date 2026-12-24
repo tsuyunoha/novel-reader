@@ -5,6 +5,7 @@
 import * as ai from "./ai.js";
 import { Cancelled, ChapterError, UserError } from "./errors.js";
 import { Job } from "./job.js";
+import { fits } from "./languages.js";
 import * as library from "./library.js";
 import * as names from "./names.js";
 import * as source from "./source.js";
@@ -17,6 +18,8 @@ export const ROOT = "待存入";
 const ITEM_FILE = /^\d+\.json$/;
 const META_FILE = /^新小說_(.+)\.json$/;
 const EMPTY = { state: "waiting", error: "", title: "", lines: [], model: "" };
+
+const NOT_FOUND = { title: "", source: "AI 翻譯", terms: [] }; // 沒有現成的譯名，書名由 AI 翻譯
 
 let job = null;
 
@@ -40,10 +43,12 @@ export const isRunning = () => Boolean(job?.running);
 
 const contentKey = (item) => JSON.stringify([item.book, item.no, item.original, item.text]);
 
-// 加入排隊。內容相同的不重複加入，回傳加入了幾話
-export function add(book, chapters) {
-  if (!library.BOOK_ID.test(book) || (book.startsWith("x") && !library.hasBook(book))) throw new UserError("請先選擇小說，或填寫小說的網址。");
+// 加入排隊。內容相同的不重複加入，回傳加入了幾話。沒有網址的新小說（編號是 x 開頭）要給 title
+export function add(book, chapters, title = "") {
+  const isUnknown = book.startsWith("x") && !library.hasBook(book) && !store.has(metaFile(book));
+  if (!library.BOOK_ID.test(book) || (isUnknown && !title)) throw new UserError("請先選擇小說，或填寫小說的網址。");
   return store.change(() => {
+    if (isUnknown) store.writeJson(metaFile(book), { ...NOT_FOUND, novel: { title, author: "", serial: true, total: null } });
     const known = new Set(readItems().map(contentKey));
     const first = nextId();
     let added = 0;
@@ -139,10 +144,11 @@ async function findTerms(item, job) {
 
 // 翻譯一話
 
-// 還不認識的新小說：查書名、作者和中文版的譯名
-async function lookUpBook(book, job) {
+// 還不認識的新小說：查書名、作者，日文翻成繁體中文時再查中文版的譯名
+async function lookUpBook(book, { from, to }, job) {
   job.step("取得書名和作者");
   const novel = await source.fetchNovel(book);
+  if (from !== "ja" || to !== "zh-Hant") return { ...NOT_FOUND, novel };
   job.step("到維基百科查中文版的書名和譯名");
   const { notice, ...found } = await names.lookUp(novel.title, novel.author, job);
   job.notice = notice || job.notice;
@@ -157,23 +163,28 @@ const mergeMeta = (book) => store.change(() => {
 
 async function translateItem(item, job) {
   const { book } = item;
+  const languages = ai.languages();
   if (library.hasBook(book) && store.has(metaFile(book))) await mergeMeta(book);
   const isSaved = library.hasBook(book) || store.has(metaFile(book));
-  const meta = isSaved ? store.readJson(metaFile(book)) : await lookUpBook(book, job);
-  const known = meta?.terms ?? library.readGlossary(book).terms;
+  const meta = isSaved ? store.readJson(metaFile(book)) : await lookUpBook(book, languages, job);
+  const known = (meta?.terms ?? library.readGlossary(book).terms).filter((term) => fits(term, languages.to));
   const before = new Set(known.map((term) => JSON.stringify(term)));
 
-  // 沒有現成的中文書名時，書名放在第一行一起翻譯
+  // 沒有現成的書名時，書名放在第一行一起翻譯
   const bookTitle = meta && !meta.title ? [meta.novel.title] : [];
   const lines = splitLines(item.text).map((line) => line.trim());
-  const translated = await translateLines([...bookTitle, item.original || "（無標題）", ...lines], known, job);
+  const translated = await translateLines([...bookTitle, item.original || "（無標題）", ...lines], known, languages, job);
 
   await store.change(() => {
     job.check();
     if (!store.has(itemFile(item.id))) return;
     if (bookTitle.length) meta.title = translated.lines.shift();
-    if (library.hasBook(book)) library.addTerms(book, known.filter((term) => !before.has(JSON.stringify(term))));
-    else store.writeJson(metaFile(book), meta);
+    const found = known.filter((term) => !before.has(JSON.stringify(term)));
+    if (library.hasBook(book)) library.addTerms(book, found);
+    else {
+      library.mergeTerms(meta.terms, found);
+      store.writeJson(metaFile(book), meta);
+    }
     const [title, ...rest] = translated.lines;
     update(item.id, {
       state: "done", title, lines: rest, model: translated.model,
@@ -187,7 +198,10 @@ async function translateItem(item, job) {
 export function status() {
   return {
     job: job?.status() ?? { running: false },
-    titles: Object.fromEntries(newBooks().map((book) => [book, store.readJson(metaFile(book)).title])),
+    titles: Object.fromEntries(newBooks().map((book) => {
+      const { title, novel } = store.readJson(metaFile(book));
+      return [book, title || novel.title];
+    })),
     items: readItems().map((item) => ({
       id: item.id, kind: item.kind ?? "", book: item.book, no: item.no, original: item.original,
       title: item.title, error: item.error, model: item.model,

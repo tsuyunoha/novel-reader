@@ -58,3 +58,4 @@
 #usage-tip a { display: inline-block; }
 #usage-tip p { margin: .5rem 0 0; color: var(--muted); font-size: .875rem; }
 #usage-tip.shown { visibility: visible; }
+#read-body:lang(ko) { word-break: keep-all; }

@@ -1,7 +1,6 @@
 // 匯出全部、匯入、匯出或刪除一部小說，以及太久沒匯出的提醒
 import { t } from "./i18n.js";
 import { api } from "./api.js";
-import { isTouch } from "./device.js";
 import { $ } from "./dom.js";
 import { saveFile } from "./files.js";
 import { adoptSettings } from "./preferences.js";
@@ -55,9 +54,15 @@ export function startBackup({ guard, toast, onRestored }) {
     }
     await onRestored(books);
   });
-  $("restore").onclick = () => $("restore-file").click();
-  $("restore-folder").onclick = () => $("restore-files").click();
-  $("restore-folder").hidden = isTouch;
+  // 瀏覽器的選檔視窗一次只能選檔案或只能選資料夾，所以電腦上先問是哪一種。手機不能選資料夾
+  const choose = (input) => () => {
+    $("restore-dialog").close();
+    $(input).click();
+  };
+  $("restore").onclick = $("restore-zip").onclick = choose("restore-file");
+  $("restore-folder").onclick = choose("restore-files");
+  $("restore-any").onclick = () => $("restore-dialog").showModal();
+  $("restore-close").onclick = () => $("restore-dialog").close();
   $("restore-file").onchange = $("restore-files").onchange = restore;
 
   $("export-close").onclick = () => $("export-dialog").close();

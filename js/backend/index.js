@@ -4,6 +4,7 @@ import * as backup from "./backup.js";
 import * as drafts from "./drafts.js";
 import { UserError } from "./errors.js";
 import * as fonts from "./fonts.js";
+import { LANGUAGES } from "./languages.js";
 import * as library from "./library.js";
 import { savePasted } from "./paste.js";
 import * as source from "./source.js";
@@ -16,6 +17,8 @@ const inChange = (action) => (...values) => store.change(() => action(...values)
 const actions = {
   readState: async () => ({ books: library.listBooks(), settings: ai.publicSettings(), usage: ai.publicUsage() }),
   saveSettings: ai.saveSettings,
+  readLanguages: async () => ({ languages: LANGUAGES, ...ai.languages() }),
+  saveLanguages: ai.saveLanguages,
 
   readChapter: library.readChapter,
   changeVersion: inChange(library.changeVersion),

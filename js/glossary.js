@@ -3,7 +3,7 @@ import { locale, t, translateMessage } from "./i18n.js";
 import { api } from "./api.js";
 import { $, element } from "./dom.js";
 
-const FIELDS = { ja: "日文", zh: "中文", type: "類型", old: "舊譯名" };
+const FIELDS = { ja: "原文", zh: "譯名", type: "類型", old: "舊譯名" };
 let hooks; // {guard, toast, startQueue}
 let bookId = "";
 let bookTitle = "";

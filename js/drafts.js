@@ -86,9 +86,9 @@ async function load(force) {
 
 export const showDrafts = () => load(true);
 
-// 加入排隊並開始翻譯。book 是小說編號，chapters 是 [{no, title, text}]
-export async function addDrafts(book, chapters, canStart) {
-  const added = await api.addDrafts(book, chapters);
+// 加入排隊並開始翻譯。book 是小說編號，chapters 是 [{no, title, text}]，bookTitle 是沒有網址的新小說的書名
+export async function addDrafts(book, chapters, canStart, bookTitle) {
+  const added = await api.addDrafts(book, chapters, bookTitle);
   await showDrafts();
   if (canStart) await startQueue(false);
   return added;

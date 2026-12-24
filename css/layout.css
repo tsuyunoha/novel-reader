@@ -236,3 +236,9 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
 #toc-changes { margin-bottom: 1rem; }
 dialog .row { justify-content: flex-end; margin-top: 1.25rem; }
+
+/* 翻譯的語言 */
+#translate-languages { display: flex; align-items: end; gap: .75rem; margin-top: 1rem; }
+#translate-languages label { display: grid; flex: 1; gap: .25rem; max-width: 14rem; margin: 0; }
+#translate-languages select { width: 100%; min-width: 0; }
+#translate-languages span { padding-bottom: .55rem; color: var(--muted); }

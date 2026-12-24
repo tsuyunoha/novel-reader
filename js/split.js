@@ -6,9 +6,10 @@ const UNITS = { 十: 10, 百: 100, 千: 1000 };
 const NUMBER = "\\d+|[零〇一二兩两三四五六七八九十百千]+";
 const EPISODE = new RegExp(`^第\\s*(${NUMBER})\\s*[話话章回節节集]\\s*(.*)$`);
 const EPISODE_WITH_GAP = new RegExp(`^第\\s*(?:${NUMBER})\\s*[話话章回節节集](?:$|[\\s:.、\\-—–|])`);
-const ENGLISH = /^(?:chapter|episode|ep\.?)\s*(\d+)(?:$|[\s:.\-—–]+(.*)$)/i;
+const KOREAN = /^제?\s*(\d+)\s*[화장회편](?:$|[\s:.\-—–])/;
+const ENGLISH = /^(?:chapter|episode|ep\.?|chapitre|[ée]pisode|kapitel|folge|cap[ií]tulo|epis[oó]dio|chương|bab|ตอนที่|บทที่)\s*(\d+)(?:$|[\s:.\-—–]+(.*)$)/i; // 英文和其他把話數寫在後面的語言
 const SPECIAL = new RegExp(
-  `^(?:序章|序幕|楔子|終章|终章|尾聲|尾声|最終[話章回]|番外[篇編编]?|外傳|外传|幕間|間章|閒話|閑話|特別篇|特别篇|後日談|プロローグ|エピローグ|prologue|epilogue)\\s*(?:${NUMBER})?(?:$|[\\s:.\\-—–])`, "i");
+  `^(?:序章|序幕|楔子|終章|终章|尾聲|尾声|最終[話章回]|番外[篇編编]?|外傳|外传|幕間|間章|閒話|閑話|特別篇|特别篇|後日談|プロローグ|エピローグ|프롤로그|에필로그|외전|prologue|epilogue|prólogo|epílogo|prolog|epilog)\\s*(?:${NUMBER})?(?:$|[\\s:.\\-—–])`, "i");
 const PLAIN_NUMBER = /^(\d+)(?:[.、]\s*|\s+)(\S.*)$/;
 const SECTIONS = /^#+\s*(作者前言|本文|作者後記)$/;
 
@@ -41,6 +42,8 @@ export function readHeading(line) {
     const isTitle = (EPISODE_WITH_GAP.test(text) && !/[。,]$/.test(text)) || quoted || short;
     return isTitle ? { number: toNumber(episode[1]), title } : null;
   }
+  const korean = text.length <= 40 && text.match(KOREAN);
+  if (korean) return { number: Number(korean[1]), title };
   const english = text.match(ENGLISH);
   if (english) return /[.,]$/.test(text) ? null : { number: Number(english[1]), title };
   return SPECIAL.test(text) && !/[。,]$/.test(text) ? { number: null, title } : null;

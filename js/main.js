@@ -9,7 +9,7 @@ import { keepChinese } from "./bilingual.js";
 import { addDrafts, showDrafts, startDrafts, startQueue } from "./drafts.js";
 import { adoptLastPlace, forgetPlaces, loadLastPlace, rememberPlace, restorePlace, saveLastPlace, startKeys, stopMoving } from "./keys.js";
 import { describeUses, reloadTerms, showGlossary, startGlossary } from "./glossary.js";
-import { startGrab } from "./grab.js";
+import { isToChinese, showLanguages, startLanguages } from "./languages.js";
 import { addEvidence, changesManual, describeMoves, guessedChapters, planMoves, showNumbers } from "./numbers.js";
 import { readClipboard, watchPaste } from "./paste.js";
 import { showPreferences, startPreferences } from "./preferences.js";
@@ -129,7 +129,7 @@ function showModel(model) {
   $("read-model").classList.toggle("low", isLow);
   $("read-model").hidden = !model;
   $("read-model").textContent = isLow
-    ? t("⚠ 這一話用到較低階的輕量模型：{0}。翻譯品質可能較低，重新複製日文原文再貼上，就可以重翻。", names)
+    ? t("⚠ 這一話用到較低階的輕量模型：{0}。翻譯品質可能較低，重新複製原文再貼上，就可以重翻。", names)
     : model === "自行貼上" ? t("自行貼上的譯文") : t("使用 {0} 模型翻譯", names);
 }
 
@@ -160,11 +160,21 @@ function showVersions(id, no, chapter, version) {
   $("delete-version").onclick = change("delete", t("已刪除舊版本。"));
 }
 
+// 內文是哪一種語言，換行和字型才會正確。中文裡可能夾著假名，所以要有一定的比例才算
+function languageOf(text) {
+  const letters = text.match(/\p{L}/gu)?.length ?? 0;
+  const has = (pattern) => (text.match(pattern)?.length ?? 0) > letters * 0.15;
+  if (has(/\p{Script=Hangul}/gu)) return "ko";
+  if (has(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu)) return "ja";
+  return has(/\p{Script=Han}/gu) ? "zh-Hant" : "";
+}
+
 async function showChapter(id, no, version = "") {
   const chapter = await api.readChapter(id, no, version);
   const book = findBook(id);
   $("read-book").textContent = book.title;
   $("read-title").textContent = chapter.title;
+  $("read-title").lang = $("read-body").lang = languageOf(chapter.lines.join(""));
   $("read-source").hidden = !/^https:/.test(chapter.url);
   $("read-source").href = chapter.url;
   showModel(chapter.model);
@@ -174,7 +184,7 @@ async function showChapter(id, no, version = "") {
   $("read-body").replaceChildren(...chapter.lines.map((line) => {
     if (line.startsWith("## ")) {
       note = line !== "## 本文";
-      return element("h2", { textContent: note ? line.slice(3) : "＊" });
+      return element("h2", { textContent: note ? t(line.slice(3)) : "＊" });
     }
     const p = element("p", { textContent: line.trim() });
     p.classList.toggle("space", !line.trim());
@@ -479,18 +489,23 @@ async function hideFinished(books) {
 
 // AI 翻譯
 
-let originals = []; // 看不出是哪部小說的日文原文，等使用者選好小說再翻譯
+let originals = []; // 看不出是哪部小說的原文，等使用者選好小說再翻譯
+let lastAdded = ""; // 上一次排進翻譯的小說，連續貼同一部時不用重選
 
 async function openOriginals(sources) {
   const found = parseChapters(sources);
   if (!found.chapters.length) throw new Error(t("貼上的內容或檔案裡沒有找到內文。"));
   originals = found.chapters;
   say("");
-  $("add-summary").textContent = t("找到 {0} 話日文原文", originals.length);
+  $("add-summary").textContent = t("找到 {0} 話原文", originals.length);
   const notes = originals.slice(0, 5).map((chapter) => t("{0}（{1} 字）", chapter.title || t("（無標題）"), chapter.size.toLocaleString()));
   if (originals.length > 5) notes.push(t("…還有 {0} 話，最後一話是「{1}」", originals.length - 5, originals.at(-1).title));
   $("add-notes").replaceChildren(...[...notes, ...found.notes].map((text) => element("li", { textContent: text })));
-  fillBooks("add-book", t("新的小說…"));
+  // 還沒存進書庫的新小說也可以選，才能接著翻下一話
+  const { titles } = await api.readDrafts();
+  const pending = Object.entries(titles).map(([id, title]) => ({ id, title }));
+  fillBooks("add-book", t("新的小說…"), pending);
+  if ([...$("add-book").options].some(({ value }) => value === lastAdded)) $("add-book").value = lastAdded;
   $("add-new").hidden = $("add-book").value !== "new";
   // 每 6000 字左右用一次
   const uses = originals.reduce((sum, chapter) => sum + Math.ceil(chapter.size / 6000), 0);
@@ -505,11 +520,14 @@ $("add-book").onchange = () => { $("add-new").hidden = $("add-book").value !== "
 
 $("add-form").onsubmit = guard(async (event) => {
   event.preventDefault();
-  const id = $("add-book").value === "new" ? ncodeOf($("add-url").value) : $("add-book").value;
-  if (!id) throw new Error(t("請填寫小說的網址，例如 https://ncode.syosetu.com/n1234ab/。"));
-  if (await translate(id, originals.map(({ title, text }) => ({ no: null, title, text })))) {
+  const isNew = $("add-book").value === "new";
+  const bookTitle = isNew ? $("add-title").value.trim() : "";
+  const id = isNew ? ncodeOf($("add-url").value) || (bookTitle && `x${Math.floor(Date.now() / 1000)}`) : $("add-book").value;
+  if (!id) throw new Error(t("請填寫小說的網址或書名。"));
+  if (await translate(id, originals.map(({ title, text }) => ({ no: null, title, text })), bookTitle)) {
+    lastAdded = id;
     $("add-form").hidden = true;
-    $("add-url").value = "";
+    $("add-url").value = $("add-title").value = "";
   }
 });
 
@@ -522,8 +540,8 @@ $("original-files").onchange = guard(async () => {
 
 const hasKey = () => state.settings.providers[state.settings.provider].has_key;
 
-// 排進翻譯清單。書庫裡已經有的先問要不要重翻，回傳有沒有繼續
-async function translate(id, chapters) {
+// 排進翻譯清單。書庫裡已經有的先問要不要重翻，回傳有沒有繼續。不是「小説家になろう」的新小說要給 bookTitle
+async function translate(id, chapters, bookTitle = "") {
   const book = findBook(id);
   const exists = ({ no, title }) => book?.chapters.some((item) => (no ? item.no === no : title && item.original === title));
   const repeated = chapters.filter(exists);
@@ -534,7 +552,7 @@ async function translate(id, chapters) {
   } else if (repeated.length && !confirm(t("有 {0} 話已經翻譯過。按「確定」全部翻譯，按「取消」只翻譯其他 {1} 話。", repeated.length, chapters.length - repeated.length))) {
     chapters = chapters.filter((chapter) => !repeated.includes(chapter));
   }
-  const added = await addDrafts(id, chapters, hasKey());
+  const added = await addDrafts(id, chapters, hasKey(), bookTitle);
   if (hasKey()) toast(added ? t("已排進 {0} 話。", added) : t("這些內容已經在清單裡了。"));
   else {
     showGuide();
@@ -573,10 +591,10 @@ async function finishTranslating(job, items) {
 
 // 貼上已翻譯的章節
 
-function fillBooks(name, newLabel) {
+function fillBooks(name, newLabel, pending = []) {
   const selected = findBook($(name).value) ? $(name).value : lastBook;
   $(name).replaceChildren(
-    ...state.books.map((book) => element("option", { value: book.id, textContent: book.title })),
+    ...[...state.books, ...pending.filter(({ id }) => !findBook(id))].map((book) => element("option", { value: book.id, textContent: book.title })),
     element("option", { value: "new", textContent: newLabel }));
   if (findBook(selected)) $(name).value = selected;
 }
@@ -634,6 +652,9 @@ async function pasteToc({ ncode, episodes }) {
   if (isNumbers) await refreshNumbers(ncode);
 }
 
+// 日文、中文對照的內容只留中文。讀其他語言的人不需要
+const filterText = (text) => (isToChinese() ? keepChinese(text) : null);
+
 const pasteBatch = createBatch({ onSave: guard(savePasted) });
 $("paste-batch").append(pasteBatch.node);
 
@@ -645,7 +666,7 @@ async function pasteTranslated(chapter) {
   // 網頁本身寫明是這部小說的第幾話時，話數一定正確
   const page = number && !isOther ? { no: Number(number), title: chapter.title } : null;
   pasted = { sources: [{ name: chapter.title, text: chapter.text }], page };
-  if (page?.title && !keepChinese(chapter.text) && ($("paste-book").value !== "new" || $("book-title").value.trim())) {
+  if (page?.title && !filterText(chapter.text) && ($("paste-book").value !== "new" || $("book-title").value.trim())) {
     return savePasted([{ no: page.no, title: page.title, text: chapter.text, original_title: "", origin: "page" }]);
   }
   await openBatch();
@@ -654,7 +675,7 @@ async function pasteTranslated(chapter) {
 
 async function openBatch() {
   say("");
-  const filtered = pasted.sources.map(({ text }) => keepChinese(text));
+  const filtered = pasted.sources.map(({ text }) => filterText(text));
   const removed = filtered.flatMap((result) => result?.removed ?? []);
   const sources = pasted.sources.map((source, i) => ($("keep-chinese").checked && filtered[i] ? { ...source, ...filtered[i] } : source));
   const found = parseChapters(sources, pasted.page);
@@ -807,6 +828,7 @@ const route = guard(async () => {
   if (view === "read") await showChapter(chapter[1], Number(chapter[2]));
   if (view === "glossary") await showGlossary(findBook(hash.split("/")[1]));
   if (view === "numbers") await showNumbersView(hash.split("/")[1]);
+  if (view === "add" || view === "paste") await showLanguages();
   if (view === "paste") showPaste();
   if (view === "add") {
     showAi();
@@ -855,7 +877,7 @@ startKeys(toast);
 startGlossary({ guard, toast, startQueue, refresh });
 startUsage();
 startSwipe({ go, setNav });
-startGrab(toast);
+startLanguages(guard);
 startBackup({ guard, toast, onRestored: finishRestoring });
 await startApp();
 state = await api.readState();
