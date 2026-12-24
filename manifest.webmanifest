@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "輕小說翻譯閱讀器",
+  "name": "輕小說閱讀器",
   "short_name": "輕小說",
-  "description": "把日文輕小說翻成繁體中文，存在自己的裝置裡閱讀。",
+  "description": "輕小說閱讀器，有 AI 翻譯功能。資料只存在自己的裝置和自己的 GitHub。",
   "lang": "zh-Hant",
   "start_url": "./",
   "scope": "./",

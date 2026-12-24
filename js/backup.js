@@ -10,7 +10,7 @@ import { isSyncing } from "./sync.js";
 export async function showReminder() {
   const { days, isDue } = await api.readBackupStatus();
   $("backup-reminder").hidden = !isDue || isSyncing(); // 自動同步時已經有另一份
-  $("backup-reminder").textContent = days === null ? t("還沒有備份過，按這裡備份") : t("已經 {0} 天沒有備份，按這裡備份", days);
+  $("backup-reminder").textContent = days === null ? t("小說只存在這台裝置，按這裡設定免費同步") : t("已經 {0} 天沒有備份，按這裡備份", days);
 }
 
 export async function showBackup(books, selected) {

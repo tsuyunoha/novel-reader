@@ -2,7 +2,6 @@
 import { locale, t } from "./i18n.js";
 import { api } from "./api.js";
 import { watchLibrary } from "./backend/index.js";
-import { isTouch } from "./device.js";
 import { $ } from "./dom.js";
 import { readLastPlace } from "./keys.js";
 
@@ -71,7 +70,6 @@ export async function startSync({ guard, say, toast, onChange }) {
   onSynced = onChange;
   connection = await api.readSync();
   show();
-  $("sync-setup").open = !isTouch;
 
   const connect = async (token) => {
     say(""); // 清掉上次的錯誤

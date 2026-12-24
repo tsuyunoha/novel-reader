@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icons/180.png">
-<title>輕小說翻譯閱讀器</title>
+<title>輕小說閱讀器</title>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/themes.css">
 <link rel="stylesheet" href="css/layout.css">
@@ -213,29 +213,31 @@
     <section class="card">
       <h2>自動同步</h2>
       <div id="sync-off">
-        <p>每台裝置會把書庫和閱讀進度存到您自己 GitHub 帳號的私人專案，其他裝置再從那裡更新，所以電腦和手機看到的都一樣。只有您看得到，AI 金鑰不會同步。</p>
+        <p>設定一次免費的 GitHub 鑰匙，電腦和手機就會自動同步，在電腦看到一半，拿起手機就能接著看。</p>
+        <p class="warn"><strong>還沒設定時，小說只存在這台裝置。</strong>清除瀏覽資料、移除 App 或換手機，小說就會不見。設定好之後，GitHub 會多存一份，換裝置也能拿回來。</p>
         <div class="for-touch">
           <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機拍下畫面上的 QR 碼。</p>
           <button class="primary" id="sync-scan">拍 QR 碼連接</button>
           <input id="sync-photo" type="file" accept="image/*" capture="environment" hidden>
         </div>
-        <details id="sync-setup">
-          <summary>第一次設定</summary>
+        <details id="sync-setup" open>
+          <summary>新手教學：三個步驟</summary>
           <ol>
-            <li><a href="https://github.com/new?name=novel-library&amp;visibility=private" target="_blank" rel="noreferrer">建立私人專案</a>。確認是「Private」，再按最下面的「Create repository」。</li>
+            <li><a href="https://github.com/signup" target="_blank" rel="noreferrer">註冊 GitHub</a>。免費，已經有帳號就跳過。</li>
+            <li><a href="https://github.com/new?name=novel-library&amp;visibility=private" target="_blank" rel="noreferrer">建立自己的倉庫</a>，用來放小說。名稱已經填好，確認是 <strong>Private</strong>，再按最下面的 <strong>Create repository</strong>。</li>
             <li>
               <p><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">產生鑰匙</a>。GitHub 會先確認身分。</p>
               <ol>
                 <li>往下捲到頁面中間的 <strong>Repository access</strong>。</li>
                 <li>選 <strong>Only select repositories</strong>，再從選單選 <strong>novel-library</strong>。</li>
-                <li>按最下面的 <strong>Generate token</strong>。</li>
+                <li>按最下面的 <strong>Generate token</strong>，複製出現的鑰匙，貼到下面。</li>
               </ol>
               <p class="hint">如果看到一長串 repo、workflow 的勾選框，就是開到舊的頁面，請再按一次「產生鑰匙」。</p>
             </li>
-            <li>複製鑰匙，貼到這裡。</li>
           </ol>
           <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
         </details>
+        <p><a href="#add">先不設定，直接開始翻譯</a></p>
       </div>
       <div id="sync-on" hidden>
         <p id="sync-status" role="status"></p>
@@ -243,10 +245,11 @@
         <div id="sync-code" hidden>
           <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與備份」按「拍 QR 碼連接」。</p>
           <div id="sync-qr"></div>
-          <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台的「第一次設定」第 3 步。</p>
+          <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
           <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
         </div>
       </div>
+      <p class="promise"><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p>
     </section>
     <section class="card">
       <h2>備份</h2>
@@ -356,7 +359,7 @@
   </section>
 
   <section id="view-help" hidden>
-    <details open><summary>這個 App 是怎麼運作的？</summary><p>小說存在您的裝置裡；打開自動同步後，會用您自己 GitHub 帳號的私人專案當中繼，讓電腦和手機有相同的書庫和閱讀進度。</p></details>
+    <details open><summary>這個 App 是怎麼運作的？</summary><p>貼上日文小說，AI 就會翻成中文。設定一次免費的 GitHub 鑰匙，電腦和手機就會自動同步，在電腦看到一半，拿起手機就能接著看。</p><p><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p></details>
     <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-touch">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
     <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
     <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>

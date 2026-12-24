@@ -1,4 +1,4 @@
-// 讀寫 GitHub 私人專案裡的檔案。檔案用內容的 SHA-1 辨認，和 git 相同
+// 讀寫 GitHub 私人倉庫裡的檔案。檔案用內容的 SHA-1 辨認，和 git 相同
 import { HttpError, NetworkError, UserError } from "./errors.js";
 
 const API = "https://api.github.com";
@@ -44,17 +44,17 @@ async function call({ token }, path, { method = "GET", body, isRaw = false } = {
 
 const isStatus = (error, ...codes) => error instanceof HttpError && codes.includes(error.status);
 
-// 確認鑰匙可以使用這個帳號的私人專案
+// 確認鑰匙可以使用這個帳號的私人倉庫
 export async function connect(token, name) {
   const { login } = await call({ token }, "/user");
   let repo;
   try {
     repo = await call({ token }, `/repos/${login}/${name}`);
   } catch (error) {
-    if (isStatus(error, 404)) throw new UserError(`找不到私人專案 ${name}。請確認已經建立，而且產生鑰匙時有選它。`);
+    if (isStatus(error, 404)) throw new UserError(`找不到私人倉庫 ${name}。請確認已經建立，而且產生鑰匙時有選它。`);
     throw error;
   }
-  if (!repo.private) throw new UserError(`專案 ${name} 是公開的，任何人都看得到。請先在 GitHub 改成私人的再連接。`);
+  if (!repo.private) throw new UserError(`倉庫 ${name} 是公開的，任何人都看得到。請先在 GitHub 改成私人的再連接。`);
   return { token, repo: repo.full_name, id: repo.id, branch: repo.default_branch };
 }
 
@@ -65,10 +65,10 @@ export async function readHead(connection) {
     return (await call(connection, `/repos/${repo}/git/ref/heads/${branch}`)).object.sha;
   } catch (error) {
     if (isStatus(error, 404) && !(await call(connection, `/repos/${repo}/branches`)).length || isStatus(error, 409)) {
-      const content = btoa(String.fromCharCode(...encoder.encode("# 小說書庫\n\n輕小說翻譯閱讀器的同步資料，請不要改成公開。\n")));
+      const content = btoa(String.fromCharCode(...encoder.encode("# 小說書庫\n\n輕小說閱讀器的同步資料，請不要改成公開。\n")));
       return (await call(connection, `/repos/${repo}/contents/README.md`, { method: "PUT", body: { message: "建立書庫", content } })).commit.sha;
     }
-    if (isStatus(error, 404)) throw new UserError("找不到同步用的 GitHub 專案，請重新連接。");
+    if (isStatus(error, 404)) throw new UserError("找不到同步用的 GitHub 倉庫，請重新連接。");
     throw error;
   }
 }

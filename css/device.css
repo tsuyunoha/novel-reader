@@ -52,6 +52,10 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 .touch .chapter { padding-block: .55rem; }
 .touch :is(input, select, textarea) { font-size: 1rem; } /* 小於 16px 時，iPhone 會自動放大畫面 */
 
+.warn { padding: .75rem 1rem; border: 1px solid var(--warning); border-radius: .75rem; }
+.warn strong { color: var(--warning); }
+.promise { margin-top: 1.25rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--side); }
+.promise strong { color: var(--accent); }
 #sync-setup { margin-top: 1rem; }
 #sync-setup summary { cursor: pointer; }
 #sync-setup ol { padding-left: 1.5rem; }

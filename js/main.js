@@ -35,7 +35,7 @@ function say(text, isError = false, detail = "") {
   $("copy-error").textContent = t("複製錯誤內容");
   $("copy-error").onclick = async () => {
     await navigator.clipboard.writeText([
-      t("輕小說翻譯閱讀器的錯誤：{0}", text), t("時間：{0}", new Date().toLocaleString(locale)),
+      t("輕小說閱讀器的錯誤：{0}", text), t("時間：{0}", new Date().toLocaleString(locale)),
       t("畫面：{0}", location.hash || "#add"), t("瀏覽器：{0}", navigator.userAgent), detail,
     ].filter(Boolean).join("\n"));
     $("copy-error").textContent = t("已複製");
@@ -823,6 +823,11 @@ await startPreferences(); // 字型載入後才排版，才能準確回到上次
 if (!location.hash && canRead()) {
   history.replaceState(null, "", `#${reading}`);
   setNav(false); // 直接看到內文，不讓書庫蓋住
+}
+// 還沒讀過任何一話時，先看到怎麼設定同步，資料才不會只存在一台裝置
+if (!location.hash) {
+  history.replaceState(null, "", "#backup");
+  setNav(false);
 }
 await route();
 await showDrafts();
