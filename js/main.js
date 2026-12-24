@@ -13,6 +13,7 @@ import { describeUses, reloadTerms, showGlossary, startGlossary } from "./glossa
 import { isToChinese, showLanguages, startLanguages } from "./languages.js";
 import { addEvidence, changesManual, describeMoves, guessedChapters, planMoves, showNumbers } from "./numbers.js";
 import { readClipboard, watchPaste } from "./paste.js";
+import { contentsUrl, ncodeOf, siteUrl } from "./links.js";
 import { readPicture } from "./pictures.js";
 import { showPreferences, startPreferences } from "./preferences.js";
 import { parseChapters, readFiles, volumePlace } from "./split.js";
@@ -100,9 +101,9 @@ async function refresh() {
     const tools = element("div", { className: "book-tools" },
       element("a", { href: `#glossary/${book.id}`, textContent: t("名詞對照表") }),
       element("a", { href: `#numbers/${book.id}`, textContent: t("更正話數") }),
-      book.id.startsWith("n")
-        ? element("a", { href: bookUrl(book.id), target: "_blank", rel: "noreferrer", textContent: t("原文 ↗"), title: t("打開原網站。要更換時，按「更正話數」修改網址") })
-        : element("a", { href: `#numbers/${book.id}`, textContent: t("設定原文"), title: t("還沒有設定原網站的網址") }),
+      contentsUrl(book.url)
+        ? element("a", { href: contentsUrl(book.url), target: "_blank", rel: "noreferrer", textContent: t("來源 ↗"), title: t("打開原網站。要更換時，按「更正話數」修改網址") })
+        : element("a", { href: `#numbers/${book.id}`, textContent: t("設定來源"), title: t("還沒有設定來源網址") }),
       element("button", { type: "button", textContent: t("匯出"), onclick: () => askExport(book) }),
       element("button", { type: "button", textContent: t("刪除"), onclick: guard(() => remove(book)) }));
     return element("details", { className: "book", open: !currentBook || book.id === currentBook },
@@ -283,11 +284,9 @@ async function fixNumbers(id) {
   return moves;
 }
 
-const bookUrl = (id) => (id.startsWith("n") ? `https://ncode.syosetu.com/${id}/` : "");
-
 async function showNumbersView(id) {
   const { toc } = await readTarget(id);
-  $("toc-url").value = bookUrl(id);
+  $("toc-url").value = findBook(id).url;
   const readMoves = showNumbers(findBook(id), toc, guard(async (chapter) => {
     if (!confirm(t("要刪除「{0}」嗎？舊版本也會一起刪除，刪除後無法復原。", chapter.title))) return;
     await api.removeChapter(id, chapter.no);
@@ -320,7 +319,7 @@ async function linkBook(id, ncode, canChange = false) {
     ? t("要把《{0}》的原文換成原網站的《{1}》嗎？\n\n譯文都會保留，話數要用新的目錄重新對照。", findBook(id).title, title)
     : t("要把《{0}》對應到原網站的《{1}》嗎？", findBook(id).title, title);
   if (!confirm(question)) {
-    if (numbersBook() === id) $("toc-url").value = bookUrl(id);
+    if (numbersBook() === id) $("toc-url").value = findBook(id).url;
     return "";
   }
   await api.linkBook(id, ncode);
@@ -331,10 +330,28 @@ async function linkBook(id, ncode, canChange = false) {
 
 async function checkUrl(url) {
   const id = numbersBook();
-  if (!url && id.startsWith("x")) return refreshNumbers(id);
-  if (!ncodeOf(url)) throw new Error(t("看不出是哪部小說，請貼上小說目錄頁的網址，例如 https://ncode.syosetu.com/n0000aa/"));
-  const ncode = await linkBook(id, ncodeOf(url), true);
-  if (ncode) await refreshNumbers(ncode);
+  const ncode = ncodeOf(url);
+  if (ncode && ncode !== id) {
+    const linked = await linkBook(id, ncode, true);
+    if (linked) await refreshNumbers(linked);
+    return;
+  }
+  const isChanged = await saveUrl(id, url);
+  if (ncode || !isChanged) await refreshNumbers(id);
+}
+
+// 存入來源網址，回傳有沒有改變
+async function saveUrl(id, text) {
+  const url = contentsUrl(text);
+  if (text && !url) throw new Error(t("來源網址不正確，請重新複製網址列的網址。"));
+  if (url === findBook(id).url) {
+    if (numbersBook() === id) $("toc-url").value = url;
+    return false;
+  }
+  await api.setUrl(id, url);
+  await route();
+  toast(!url ? t("已拿掉來源網址。") : url === text ? t("已存入來源網址。") : t("已存入來源網址，並換成小說的目錄頁。"));
+  return true;
 }
 
 $("numbers-form").onsubmit = guard((event) => {
@@ -352,7 +369,7 @@ async function refreshNumbers(id) {
   const { toc } = await readTarget(id);
   const isLinked = id.startsWith("n");
   const pages = isLinked ? neededPages(guessedChapters(findBook(id), toc).map(({ no }) => no), toc.episodes, toc.total) : [];
-  if (isLinked && !pages.length) {
+  if (isLinked ? !pages.length : findBook(id).url) {
     $("toc-dialog").close();
     return toast(fixed.length ? describeMoves(fixed) : t("話數都排好了。"));
   }
@@ -388,7 +405,7 @@ function showTocDialog(id, moves, pages = [], total = null, note = "") {
 
   $("toc-text").textContent = moves.length ? "" : note + (isLinked
     ? t("有些話是依標題推算的，不影響閱讀順序。想和原網站{0}完全一致時，再打開下面的目錄頁。", total ? t("（共 {0} 話）", total) : "")
-    : t("《{0}》還沒有設定原文網址，所以依標題的順序排列。想和原網站一致時，請打開這部小說的目錄頁。", book.title));
+    : t("《{0}》還沒有設定來源網址，所以依標題的順序排列。想和原網站一致時，請打開這部小說的目錄頁。", book.title));
   $("toc-pages").replaceChildren(...(isLinked ? pageLinks(id, pages, total) : []));
   $("toc-how").hidden = moves.length > 0;
   $("toc-error").textContent = "";
@@ -400,14 +417,18 @@ function showTocDialog(id, moves, pages = [], total = null, note = "") {
 
 $("toc-close").onclick = $("toc-manual").onclick = () => $("toc-dialog").close();
 
-// 只有一行網址時，回傳作品編號
-const pastedUrl = (text) => (/^https?:\/\/\S+$/.test(text.trim()) ? ncodeOf(text) : "");
+// 貼上的只有一行網址
+const isUrl = (text) => /^https?:\/\/\S+$/.test(text.trim());
 
 // 在視窗裡貼上目錄或網址
 async function pasteInDialog(clipboard) {
   try {
     const { toc, text } = readClipboard(await clipboard);
-    const pasted = toc?.ncode ?? pastedUrl(text);
+    if (!toc && isUrl(text) && !ncodeOf(text.trim())) {
+      await saveUrl($("toc-dialog").dataset.book, text.trim());
+      return $("toc-dialog").close();
+    }
+    const pasted = toc?.ncode ?? (isUrl(text) && ncodeOf(text.trim()));
     if (!pasted) throw new Error(t("這不是目錄頁，請在小說的目錄頁全選、複製。"));
     const id = await linkBook($("toc-dialog").dataset.book, pasted);
     if (!id) return;
@@ -491,8 +512,9 @@ watchPaste(guard(async (clipboard) => {
   const chapter = readClipboard(await clipboard);
   if (chapter.toc) return pasteToc(chapter.toc);
   if (!$("view-numbers").hidden) return checkUrl(chapter.text.trim());
-  if (pastedUrl(chapter.text)) {
-    if (findBook(pastedUrl(chapter.text))) return refreshNumbers(pastedUrl(chapter.text));
+  if (isUrl(chapter.text)) {
+    const ncode = ncodeOf(chapter.text.trim());
+    if (findBook(ncode)) return refreshNumbers(ncode);
     throw new Error(t("這裡只有網址。網站規定不能由程式讀取網頁，請打開那一頁，全選、複製後再貼上。"));
   }
   if (!chapter.text.trim()) throw new Error(t("剪貼簿裡沒有文字，請重新複製小說網頁。"));
@@ -514,7 +536,7 @@ function showNext(items, titles) {
   for (const { book, no } of items) add(book, no);
   $("next-originals").hidden = !books.size;
   $("next-originals").querySelector("div").replaceChildren(...[...books].slice(0, 3).map(([id, no]) => element("a", {
-    className: "button", href: `${bookUrl(id)}${no + 1}/`, target: "_blank", rel: "noreferrer", textContent: t("《{0}》 ↗", findBook(id)?.title ?? titles[id] ?? id),
+    className: "button", href: `${siteUrl(id)}${no + 1}/`, target: "_blank", rel: "noreferrer", textContent: t("《{0}》 ↗", findBook(id)?.title ?? titles[id] ?? id),
     onclick: () => { if (findBook(id)) lastBook = id; }, // 只複製到內文、看不出是哪部小說時，預設選這一部
   })));
   hideFinished([...books].slice(0, 3));
@@ -564,9 +586,11 @@ $("add-form").onsubmit = guard(async (event) => {
   event.preventDefault();
   const isNew = $("add-book").value === "new";
   const bookTitle = isNew ? $("add-title").value.trim() : "";
-  const id = isNew ? ncodeOf($("add-url").value) || (bookTitle && `x${Math.floor(Date.now() / 1000)}`) : $("add-book").value;
-  if (!id) throw new Error(t("請填寫小說的網址或書名。"));
-  if (await translate(id, originals.map(({ title, text }) => ({ no: null, title, text })), bookTitle)) {
+  const url = isNew ? $("add-url").value.trim() : "";
+  if (url && !contentsUrl(url)) throw new Error(t("來源網址不正確，請重新複製網址列的網址。"));
+  const id = isNew ? ncodeOf(url) || (bookTitle && `x${Math.floor(Date.now() / 1000)}`) : $("add-book").value;
+  if (!id) throw new Error(t("請填寫書名。"));
+  if (await translate(id, originals.map(({ title, text }) => ({ no: null, title, text })), { title: bookTitle, url: contentsUrl(url) })) {
     lastAdded = id;
     $("add-form").hidden = true;
     $("add-url").value = $("add-title").value = "";
@@ -582,8 +606,8 @@ $("original-files").onchange = guard(async () => {
 
 const hasKey = () => state.settings.providers[state.settings.provider].has_key;
 
-// 排進翻譯清單。書庫裡已經有的先問要不要重翻，回傳有沒有繼續。不是「小説家になろう」的新小說要給 bookTitle
-async function translate(id, chapters, bookTitle = "") {
+// 排進翻譯清單。書庫裡已經有的先問要不要重翻，回傳有沒有繼續。不是「小説家になろう」的新小說要給 {title: 書名, url: 來源網址}
+async function translate(id, chapters, newBook = {}) {
   const book = findBook(id);
   const exists = ({ no, title }) => book?.chapters.some((item) => (no ? item.no === no : title && item.original === title));
   const repeated = chapters.filter(exists);
@@ -594,7 +618,7 @@ async function translate(id, chapters, bookTitle = "") {
   } else if (repeated.length && !confirm(t("有 {0} 話已經翻譯過。按「確定」全部翻譯，按「取消」只翻譯其他 {1} 話。", repeated.length, chapters.length - repeated.length))) {
     chapters = chapters.filter((chapter) => !repeated.includes(chapter));
   }
-  const added = await addDrafts(id, chapters, hasKey(), bookTitle);
+  const added = await addDrafts(id, chapters, hasKey(), newBook);
   if (hasKey()) toast(added ? t("已排進 {0} 話。", added) : t("這些內容已經在清單裡了。"));
   else {
     showGuide();
@@ -646,10 +670,8 @@ function showPaste() {
   $("new-book").hidden = $("paste-book").value !== "new";
 }
 
-const ncodeOf = (url) => url.match(/\/(n\d+[a-z]+)/i)?.[1].toLowerCase() ?? "";
-
-// 目前選擇的小說編號；新小說沒有填網址時是空字串
-const targetBook = () => ($("paste-book").value === "new" ? ncodeOf($("book-url").value) : $("paste-book").value);
+// 目前選擇的小說編號；新小說不是「小説家になろう」的時是空字串
+const targetBook = () => ($("paste-book").value === "new" ? ncodeOf($("book-url").value.trim()) : $("paste-book").value);
 
 const pastedTocs = {}; // 還沒存進書庫的小說，先把貼過的目錄留在這裡
 let pasted = null; // 正在確認的內容：{sources: [{name, text}], page: 網頁寫明的 {no, title}}
@@ -677,7 +699,7 @@ async function pasteToc({ ncode, episodes }) {
       $("paste-book").value = findBook(ncode) ? ncode : "new";
       $("new-book").hidden = $("paste-book").value !== "new";
     }
-    if ($("paste-book").value === "new" && !ncodeOf($("book-url").value)) $("book-url").value = `https://ncode.syosetu.com/${ncode}/`;
+    if ($("paste-book").value === "new" && !ncodeOf($("book-url").value.trim())) $("book-url").value = siteUrl(ncode);
     if (targetBook() !== ncode) throw new Error(t("貼上的目錄是另一部小說的，請確認選擇的小說。"));
   }
   pastedTocs[ncode] = { ...pastedTocs[ncode], ...episodes };
@@ -702,7 +724,7 @@ $("paste-batch").append(pasteBatch.node);
 
 async function pasteTranslated(chapter) {
   const id = ncodeOf(chapter.url);
-  if ($("paste-book").value === "new" && id && !$("book-url").value) $("book-url").value = `https://ncode.syosetu.com/${id}/`;
+  if ($("paste-book").value === "new" && id && !$("book-url").value) $("book-url").value = siteUrl(id);
   const isOther = id && targetBook() !== id;
   const [, number] = chapter.url.match(/\/(\d+)\/$/) ?? [];
   // 網頁本身寫明是這部小說的第幾話時，話數一定正確

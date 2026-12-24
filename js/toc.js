@@ -1,4 +1,5 @@
 // 用原網站的目錄決定每一話的話數。原網站的話數包含序章、番外和短篇，可能和標題寫的不同。
+import { siteUrl } from "./links.js";
 import { t } from "./i18n.js";
 import { element } from "./dom.js";
 import { headingNumber } from "./split.js";
@@ -175,7 +176,7 @@ export const pageLinks = (ncode, pages, total) => pages.map((page) => {
   const last = Math.min(page * PAGE_SIZE, total ?? Infinity);
   return element("a", {
     className: "button", target: "_blank", rel: "noreferrer",
-    href: `https://ncode.syosetu.com/${ncode}/${page > 1 ? `?p=${page}` : ""}`,
+    href: `${siteUrl(ncode)}${page > 1 ? `?p=${page}` : ""}`,
     textContent: t("打開目錄第 {0} 頁（第 {1}～{2} 話）", page, (page - 1) * PAGE_SIZE + 1, last),
   });
 });

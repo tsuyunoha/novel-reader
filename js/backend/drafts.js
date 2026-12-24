@@ -43,12 +43,12 @@ export const isRunning = () => Boolean(job?.running);
 
 const contentKey = (item) => JSON.stringify([item.book, item.no, item.original, item.text]);
 
-// 加入排隊。內容相同的不重複加入，回傳加入了幾話。沒有網址的新小說（編號是 x 開頭）要給 title
-export function add(book, chapters, title = "") {
+// 加入排隊。內容相同的不重複加入，回傳加入了幾話。編號是 x 開頭的新小說要給 title，url 是它的來源網址
+export function add(book, chapters, title = "", url = "") {
   const isUnknown = book.startsWith("x") && !library.hasBook(book) && !store.has(metaFile(book));
   if (!library.BOOK_ID.test(book) || (isUnknown && !title)) throw new UserError("請先選擇小說，或填寫小說的網址。");
   return store.change(() => {
-    if (isUnknown) store.writeJson(metaFile(book), { ...NOT_FOUND, novel: { title, author: "", serial: true, total: null } });
+    if (isUnknown) store.writeJson(metaFile(book), { ...NOT_FOUND, url, novel: { title, author: "", serial: true, total: null } });
     const known = new Set(readItems().map(contentKey));
     const first = nextId();
     let added = 0;

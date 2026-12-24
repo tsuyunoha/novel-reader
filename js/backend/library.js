@@ -8,6 +8,7 @@
 //     章節/舊版本/0001_舊版_20261223-203000_標題.md
 //
 // 會修改書庫的函式都要在 store.change() 裡呼叫。
+import { siteUrl as bookUrl } from "../links.js";
 import { volumePlace } from "../split.js";
 import { readPicture, removePictures } from "../pictures.js";
 import { UserError } from "./errors.js";
@@ -26,14 +27,14 @@ const UNCONFIRMED = "還沒確認";
 const PAGE_NO = "原網頁話數"; // 複製的網頁寫的話數，使用者改過話數後才需要記錄
 const SAVED = "存入時間";
 export const TERMS_SAVED = "對照表更新時間"; // 還原備份時，用來判斷哪一邊的譯名比較新
-// n 開頭是「小説家になろう」的作品編號；x 開頭是自行貼上、沒有網址的小說
+// n 開頭是「小説家になろう」的作品編號；x 開頭是其他小說，可能有別的網站的網址
 export const BOOK_ID = /^(?:n\d+[a-z]+|x\d+)$/;
 const CHAPTER_FILE = /^(\d{4,})_.*\.md$/;
 const OLD_FILE = /^(\d{4,})_舊版_(\d{8}-\d{6}(?:-\d+)?)_.*\.md$/;
 
 const byText = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const pad = (number) => String(number).padStart(4, "0");
-const siteUrl = (ncode, number) => (ncode.startsWith("n") ? `https://ncode.syosetu.com/${ncode}/${number ? `${number}/` : ""}` : "");
+const siteUrl = (ncode, number) => (ncode.startsWith("n") ? `${bookUrl(ncode)}${number ? `${number}/` : ""}` : "");
 
 // 照卷數排的章節不是從原網站來的，沒有對應的網頁
 const chapterUrl = (ncode, no, title) => (volumePlace({ no, title }) ? "" : siteUrl(ncode, no));
@@ -65,7 +66,7 @@ export const formatFields = (title, fields) => `# ${title}\n\n${Object.entries(f
 
 export function createBook(ncode, novel, found) {
   store.write(`${ROOT}/${safeName(found.title)}_${ncode}/${INFO}`, formatFields(found.title, {
-    原文書名: novel.title, 作者: novel.author, 作品編號: ncode, 書名來源: found.source, 網址: siteUrl(ncode),
+    原文書名: novel.title, 作者: novel.author, 作品編號: ncode, 書名來源: found.source, 網址: siteUrl(ncode) || (found.url ?? ""),
   }));
   saveGlossary(ncode, found.terms);
 }
@@ -107,6 +108,7 @@ export const listBooks = () => bookFolders().map((folder) => {
     original_title: fields.原文書名 ?? "",
     author: fields.作者 ?? "",
     source: fields.書名來源 ?? "",
+    url: fields.網址 ?? siteUrl(fields.作品編號 ?? ""),
     chapters: chapterFiles(folder).map(({ no, path }) => ({
       no, ...summary(path),
       versions: (old.get(no) ?? []).map((file) => ({ id: file.version, ...summary(file.path) })),
@@ -292,6 +294,13 @@ export const listChapters = (paths) => paths.flatMap((path) => {
   const match = folder === CHAPTERS && !rest.length && name?.match(CHAPTER_FILE);
   return match ? [{ no: Number(match[1]), title: name.slice(match[1].length + 1, -3) }] : [];
 }).sort((a, b) => a.no - b.no);
+
+// 記下小說的來源網址，任何網站都可以。空字串是拿掉
+export function setUrl(ncode, url) {
+  const path = `${bookFolder(ncode)}/${INFO}`;
+  const { title, fields } = parseFields(store.read(path));
+  store.write(path, formatFields(title, { ...fields, 網址: url }));
+}
 
 // 設定或更換小說對應的原網站作品，之後才能用目錄確認話數
 export function linkBook(book, ncode, novel) {

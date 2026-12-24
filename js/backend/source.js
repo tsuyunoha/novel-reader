@@ -1,19 +1,12 @@
-// 解析章節網址，並用「小説家になろう」官方 API 取得書名和作者。
+// 用「小説家になろう」官方 API 取得書名和作者。
 // 網站規定禁止用 API 以外的自動方式讀取，所以這裡不會抓取章節內文。
 import { NetworkError, UserError } from "./errors.js";
 import * as library from "./library.js";
 import { fetchJsonp } from "./net.js";
 
 const API = "https://api.syosetu.com/novelapi/api/";
-const CHAPTER_URL = /^https?:\/\/ncode\.syosetu\.com\/(n\d+[a-z]+)(?:[/?#].*)?$/i;
 const SERIAL = 1;
 const novels = new Map();
-
-export function parseUrl(url) {
-  const match = url.trim().match(CHAPTER_URL);
-  if (!match) throw new UserError("網址格式不對，請貼上像 https://ncode.syosetu.com/n1234ab/1/ 的章節網址。");
-  return match[1].toLowerCase();
-}
 
 export async function fetchNovel(ncode) {
   if (novels.has(ncode)) return novels.get(ncode);

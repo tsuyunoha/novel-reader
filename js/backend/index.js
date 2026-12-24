@@ -28,6 +28,7 @@ const actions = {
   removeBook: inChange(library.removeBook),
   moveChapters: inChange(library.moveChapters),
   keepNumbers: inChange(library.keepNumbers),
+  setUrl: inChange(library.setUrl),
   readToc: source.readToc,
   saveToc: inChange(library.saveToc),
   async linkBook(book, ncode) {
