@@ -23,7 +23,7 @@
 <body>
 <button id="toggle-nav" aria-controls="nav" aria-label="顯示或收起書庫">☰</button>
 <nav id="nav">
-  <a class="button primary" id="toggle-manage" href="#add"><span id="manage-label">新增與管理</span><span id="draft-count" hidden></span></a>
+  <a class="button primary" id="toggle-manage" href="#backup"><span id="manage-label">新增與管理</span><span id="draft-count" hidden></span></a>
   <h2 id="preferences-title" hidden>設定</h2>
   <button id="toggle-preferences" aria-controls="preferences" aria-expanded="false" aria-label="設定：字型、大小、語言、主題" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L1.3 14.4V11l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.7a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg></button>
   <div id="books"></div>
@@ -97,9 +97,10 @@
   <header id="manage" hidden>
     <h1>新增與管理</h1>
     <div class="tabs">
-      <a href="#add">AI 翻譯</a>
-      <a href="#paste">貼上譯文</a>
       <a href="#backup">同步與匯出</a>
+      <a href="#import">匯入小說</a>
+      <a href="#paste">貼上譯文</a>
+      <a href="#add">AI 翻譯</a>
       <a href="#help">怎麼用</a>
       <a href="#download">如何下載</a>
     </div>
@@ -254,7 +255,7 @@
           </ol>
           <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
         </details>
-        <p><a href="#add">先不設定，直接開始翻譯</a></p>
+        <p><a href="#paste">先不設定，直接貼上小說</a></p>
       </div>
       <div id="sync-on" hidden>
         <p id="sync-status" role="status"></p>
@@ -267,6 +268,7 @@
         </div>
       </div>
       <p class="promise"><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p>
+      <p class="promise"><strong>輸入 GitHub 鑰匙，就等於綁定帳號。</strong>存入書庫的小說會自動備份到您自己的 GitHub 雲端，並同步到每一台裝置，完全免費。</p>
     </section>
     <section class="card">
       <h2>匯出全部小說</h2>
@@ -274,6 +276,9 @@
       <p id="backup-status" class="hint"></p>
       <button class="primary" id="backup">匯出全部小說</button>
     </section>
+  </section>
+
+  <section id="view-import" hidden>
     <section class="card">
       <h2>匯入小說</h2>
       <p>選擇之前匯出的檔案，裡面的小說就會加進這台裝置。換手機或電腦時，可以這樣搬過去。原本的譯文都會留著。</p>
@@ -366,7 +371,7 @@
   </section>
 
   <section id="view-help" hidden>
-    <details open><summary>這個 App 能做什麼？</summary><p><strong>讀輕小說。</strong>這是輕小說閱讀器，會記住您讀到哪裡，沒有網路也能看。</p><p><strong>電腦和手機同步。</strong>設定一次免費的 GitHub 鑰匙，在電腦看到一半，拿起手機就能接著看。</p><p><strong>輔助功能：用 AI 翻譯生肉。</strong>生肉就是還沒翻譯的原文，例如日本網站「成為小說家吧」（小説家になろう）的小說。看不懂原文時，複製一話貼上，AI 就會翻成您選的語言。不需要翻譯的話，可以不用這個功能。</p><p><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p></details>
+    <details open><summary>這個 App 能做什麼？</summary><p><strong>讀輕小說。</strong>這是輕小說閱讀器，會記住您讀到哪裡，沒有網路也能看。</p><p><strong>電腦和手機同步。</strong>設定一次免費的 GitHub 鑰匙，在電腦看到一半，拿起手機就能接著看。</p><p><strong>輔助功能：用 AI 翻譯生肉。</strong>生肉就是還沒翻譯的原文，例如日本網站「成為小說家吧」（小説家になろう）的小說。看不懂原文時，複製一話貼上，AI 就會翻成您選的語言。不需要翻譯的話，可以不用這個功能。</p></details>
     <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-ios">在小說網站打開那一話，從標題長按、拖曳選到內文最後，按「拷貝」，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-android">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
     <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
     <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>

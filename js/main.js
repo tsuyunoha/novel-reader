@@ -19,7 +19,7 @@ import { neededPages, pageLinks } from "./toc.js";
 import { startSwipe } from "./swipe.js";
 import { showUsage, startUsage } from "./usage.js";
 
-const manageViews = ["add", "paste", "backup", "help", "download"];
+const manageViews = ["backup", "import", "paste", "add", "help", "download"];
 const views = [...manageViews, "read", "glossary", "numbers"];
 let state = { books: [], settings: null, usage: null };
 let lastBook = "";
@@ -38,7 +38,7 @@ function say(text, isError = false, detail = "") {
   $("copy-error").onclick = async () => {
     await navigator.clipboard.writeText([
       t("輕小說閱讀器的錯誤：{0}", text), t("時間：{0}", new Date().toLocaleString(locale)),
-      t("畫面：{0}", location.hash || "#add"), t("瀏覽器：{0}", navigator.userAgent), detail,
+      t("畫面：{0}", location.hash || "#backup"), t("瀏覽器：{0}", navigator.userAgent), detail,
     ].filter(Boolean).join("\n"));
     $("copy-error").textContent = t("已複製");
   };
@@ -114,7 +114,7 @@ async function remove(book) {
   // 正在看的就是這一部時，換到別的畫面
   if (location.hash.slice(1).split("/").includes(book.id)) {
     $("view-read").hidden = true; // 不要再記住讀到哪裡
-    history.replaceState(null, "", state.books.length > 1 ? "#add" : "#backup");
+    history.replaceState(null, "", "#backup");
   }
   await route();
   toast(t("已刪除《{0}》。", book.title));
@@ -251,7 +251,7 @@ async function showNumbersView(id) {
   const readMoves = showNumbers(findBook(id), toc, guard(async (chapter) => {
     if (!confirm(t("要刪除「{0}」嗎？舊版本也會一起刪除，刪除後無法復原。", chapter.title))) return;
     await api.removeChapter(id, chapter.no);
-    if (findBook(id).chapters.length === 1) return go("#add");
+    if (findBook(id).chapters.length === 1) return go("#backup");
     await route();
     toast(t("已刪除。"));
   }));
@@ -466,6 +466,8 @@ watchPaste(guard(async (clipboard) => {
 
 // 直接打開每部小說還沒翻的下一話，不用在網站上重新找。最近讀的排最前面
 function showNext(items, titles) {
+  hasDrafts = items.length > 0;
+  showManageLink();
   const books = new Map();
   const add = (id, no) => { if (id.startsWith("n") && no) books.set(id, Math.max(books.get(id) ?? 0, no)); };
   for (const { id, chapters } of [...state.books].sort((a, b) => (b.id === lastBook) - (a.id === lastBook))) add(id, chapters.at(-1)?.no);
@@ -758,7 +760,7 @@ async function showSynced({ books, place }) {
     const [id, no] = location.hash.slice(1).split("/");
     if (!$("view-read").hidden && books.includes(id)) {
       const isKept = findBook(id)?.chapters.some((chapter) => chapter.no === Number(no));
-      await (isKept ? route() : go("#add"));
+      await (isKept ? route() : go("#backup"));
     }
   }
   const [id, no] = place?.key.split("/") ?? [];
@@ -817,6 +819,11 @@ addEventListener("click", (event) => {
 let reading = loadLastPlace(); // 正在讀或最後讀的是哪一話，例如 n1234ab/2
 const canRead = () => { const [id, no] = reading.split("/"); return findBook(id)?.chapters.some((chapter) => chapter.no === Number(no)); };
 
+// 「新增與管理」從第一個分頁開始；有還沒存入的譯文時，直接到「AI 翻譯」
+let manageLink = "";
+let hasDrafts = false;
+const showManageLink = () => { $("toggle-manage").href = manageLink || (hasDrafts ? "#add" : "#backup"); };
+
 const route = guard(async () => {
   stopMoving();
   if (!$("view-read").hidden) rememberPlace(reading);
@@ -824,7 +831,7 @@ const route = guard(async () => {
   await refresh();
   const hash = location.hash.slice(1);
   const chapter = hash.match(/^([nx]\d\w*)\/(\d+)$/);
-  const view = chapter ? "read" : /^(glossary|numbers)\//.test(hash) ? hash.split("/")[0] : manageViews.includes(hash) ? hash : "add";
+  const view = chapter ? "read" : /^(glossary|numbers)\//.test(hash) ? hash.split("/")[0] : manageViews.includes(hash) ? hash : "backup";
   if (view === "read") await showChapter(chapter[1], Number(chapter[2]));
   if (view === "glossary") await showGlossary(findBook(hash.split("/")[1]));
   if (view === "numbers") await showNumbersView(hash.split("/")[1]);
@@ -841,7 +848,8 @@ const route = guard(async () => {
   $("manage").hidden = !isManaging;
   // 「新增與管理」蓋在閱讀的上層，按第二下就回到原本讀的地方
   const canReturn = isManaging && canRead();
-  $("toggle-manage").href = canReturn ? `#${reading}` : "#add";
+  manageLink = canReturn ? `#${reading}` : "";
+  showManageLink();
   $("toggle-manage").classList.toggle("open", canReturn);
   $("manage-label").textContent = canReturn ? t("回到閱讀") : t("新增與管理");
   for (const tab of document.querySelectorAll(".tabs a")) {

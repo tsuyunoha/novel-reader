@@ -7,7 +7,8 @@ const FAR = 60; // 滑過多遠就換頁
 const EDGE = 24; // iPhone 從螢幕邊緣多近開始滑，會變成回上一頁
 const FLICK = 0.4; // 滑得夠快時不用滑那麼遠（px／毫秒）
 const HOLD = { mouse: 300, touch: 450 }; // 按住超過這個時間（毫秒）才移動，是要選取文字
-const IGNORED = "input, select, textarea, dialog, [data-drag]"; // 本身要用拖曳操作的
+// 從這些地方開始的不算滑動。手指在還沒點進去的欄位上可以滑，正在輸入的才要留給選字
+const IGNORED = { mouse: "input, select, textarea, dialog, [data-drag]", touch: "input[type=range], :focus, dialog, [data-drag]" };
 
 const root = document.documentElement;
 const main = document.querySelector("main");
@@ -80,10 +81,10 @@ function choose(target, dx) {
 }
 
 // 手指用觸控事件，滑鼠用指標事件。手指要能在一開始就攔下瀏覽器的捲動，否則 iPhone 會中途取消滑動
-const canStart = (target) => !isBusy && !target.closest(IGNORED) && target.closest("main, nav, #nav-shade") && !document.querySelector("dialog[open]");
+const canStart = (target, type) => !isBusy && !target.closest(IGNORED[type]) && target.closest("main, nav, #nav-shade") && !document.querySelector("dialog[open]");
 
-function start(target, { clientX: x, clientY: y }, time, hold) {
-  drag = canStart(target) ? { target, x, y, time, last: time, hold, dx: 0, speed: 0, action: null } : null;
+function start(target, { clientX: x, clientY: y }, time, type) {
+  drag = canStart(target, type) ? { target, x, y, time, last: time, hold: HOLD[type], dx: 0, speed: 0, action: null } : null;
 }
 
 // 回傳這次移動是不是左右滑
@@ -146,7 +147,7 @@ function watchTouch() {
       drag = null;
       return;
     }
-    start(target, touch, event.timeStamp, HOLD.touch);
+    start(target, touch, event.timeStamp, "touch");
     // iPhone 從螢幕左邊滑是回上一頁，會和滑出書庫衝突
     const isEdge = isIos && drag && touch.clientX < EDGE && !target.closest("a, button");
     if (isEdge && nav.classList.contains("closed") && event.cancelable) event.preventDefault();
@@ -154,7 +155,7 @@ function watchTouch() {
   document.addEventListener("touchmove", (event) => {
     if (!target) return;
     const isSideways = drag && move(event.touches[0], event.timeStamp);
-    if ((isSideways || !canScroll(target)) && !target.closest("dialog, input") && event.cancelable) event.preventDefault();
+    if ((isSideways || !canScroll(target)) && !target.closest("dialog, input[type=range], :focus") && event.cancelable) event.preventDefault();
   }, options);
   document.addEventListener("touchend", (event) => end(event.timeStamp));
   document.addEventListener("touchcancel", (event) => end(event.timeStamp));
@@ -166,7 +167,7 @@ function watchMouse() {
     if (event.pointerType !== "mouse" || event.button) return;
     isSwiped = false;
     id = event.pointerId;
-    start(event.target, event, event.timeStamp, HOLD.mouse);
+    start(event.target, event, event.timeStamp, "mouse");
   });
   addEventListener("pointermove", (event) => {
     if (!drag || event.pointerId !== id) return;

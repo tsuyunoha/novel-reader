@@ -86,7 +86,8 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
   main { padding-inline: calc(1.1rem + env(safe-area-inset-left)) calc(1.1rem + env(safe-area-inset-right)); }
   #toggle-nav.away { opacity: 0; visibility: hidden; }
   .drop { padding: 1.5rem 1rem; }
-  .tabs { gap: 0 .55rem; justify-content: space-between; }
+  .tabs { column-gap: 1.1rem; }
+  :root[lang="zh-Hant"] .tabs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
   #guide > li { padding-left: 2.6rem; }
   #where { right: 1rem; max-width: calc(100vw - 5.5rem); }
   #message { flex-wrap: wrap; }
