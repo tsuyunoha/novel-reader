@@ -168,7 +168,7 @@ async function showChapter(id, no, version = "") {
     $(name).hidden = !target;
     if (target) $(name).href = `#${id}/${target.no}`;
   }
-  $("where").textContent = `${book.title}\n${chapter.title.startsWith("第") ? "" : t("第 {0} 話　", no)}${chapter.title}`;
+  $("where").replaceChildren(book.title, "\n", chapter.title.startsWith("第") ? "" : t("第 {0} 話", no), chapter.title.startsWith("第") ? "" : "　", chapter.title);
   hideWhere();
 }
 
@@ -793,6 +793,9 @@ const route = guard(async () => {
     saveLastPlace(reading);
   }
 });
+
+// 重新計算的時間要換成那個語言的寫法
+addEventListener("translated", () => showUsage(state.usage));
 
 let routing;
 addEventListener("hashchange", () => { routing = route(); });

@@ -1,5 +1,5 @@
 // 設定：字型、大小、每行字數、主題。選擇記在瀏覽器裡。
-import { language, t } from "./i18n.js";
+import { changeLanguage, language, t } from "./i18n.js";
 import { api } from "./api.js";
 import { isNarrow } from "./device.js";
 import { $, element } from "./dom.js";
@@ -28,6 +28,7 @@ function apply() {
   $("line-width-value").textContent = t("{0} 字", settings.width);
   for (const button of document.querySelectorAll("[data-font]")) button.ariaPressed = button.dataset.font === settings.font;
   for (const button of document.querySelectorAll("#themes button")) button.ariaPressed = button.dataset.theme === settings.theme;
+  for (const button of document.querySelectorAll("#languages button")) button.ariaPressed = button.dataset.language === language;
 }
 
 function change(values) {
@@ -85,16 +86,11 @@ export async function startPreferences() {
   for (const button of document.querySelectorAll("#fonts button")) button.onclick = () => useFont(button.dataset.font);
   for (const button of document.querySelectorAll("#themes button")) button.onclick = () => change({ theme: button.dataset.theme });
   for (const button of document.querySelectorAll("#languages button")) {
-    button.ariaPressed = button.dataset.language === language;
-    button.onclick = () => {
-      if (button.dataset.language === language) return;
-      change({ language: button.dataset.language });
-      sessionStorage.setItem("preferences", "open"); // 重新整理後留在設定裡
-      location.reload();
+    button.onclick = async () => {
+      await changeLanguage(button.dataset.language);
+      change({ language });
     };
   }
-  if (sessionStorage.getItem("preferences")) showPreferences(true);
-  sessionStorage.removeItem("preferences");
   $("font-size").oninput = () => change({ size: Number($("font-size").value) });
   $("line-width").oninput = () => change({ width: Number($("line-width").value) });
   $("bold").onchange = () => change({ bold: $("bold").checked });

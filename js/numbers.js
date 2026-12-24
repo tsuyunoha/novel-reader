@@ -4,7 +4,7 @@ import { $, element } from "./dom.js";
 import { headingNumber } from "./split.js";
 import { matchToc } from "./toc.js";
 
-const STATUS = { page: t("已確認"), toc: t("已和目錄對照"), guess: t("依標題推算") };
+const STATUS = { page: "已確認", toc: "已和目錄對照", guess: "依標題推算" };
 
 function toItem({ title, original }) {
   const number = headingNumber(title);
@@ -92,7 +92,7 @@ export function showNumbers(book, toc, onRemove) {
     if (chapter.sure === "keep" && number === chapter.no) return t("照您填的");
     if (number !== chapter.no && origin !== "page" && origin !== "toc") return t("照您填的");
     if (origin === "manual") return t("照您填的");
-    return number === no ? STATUS[origin] : t("⚠ 應該是第 {0} 話", no);
+    return number === no ? (STATUS[origin] ? t(STATUS[origin]) : "") : t("⚠ 應該是第 {0} 話", no);
   };
   const update = () => {
     const numbers = rows.map((row) => Number(row.input.value));

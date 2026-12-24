@@ -234,6 +234,3 @@ dialog::backdrop { background: rgb(0 0 0 / .4); }
 dialog h2 { margin: 0 0 .75rem; font-size: 1.2rem; }
 #toc-changes { margin-bottom: 1rem; }
 dialog .row { justify-content: flex-end; margin-top: 1.25rem; }
-
-#view-backup h2 { margin-top: 2.5rem; }
-#view-backup > h2:first-child { margin-top: 0; }

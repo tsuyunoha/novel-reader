@@ -209,44 +209,58 @@
   </section>
 
   <section id="view-backup" hidden>
-    <h2>自動同步</h2>
-    <div id="sync-off">
-      <p>電腦和手機共用同一個書庫和閱讀進度。資料放在您自己 GitHub 帳號的私人專案，只有您看得到。AI 金鑰不會同步。</p>
-      <div class="for-touch">
-        <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機拍下畫面上的 QR 碼。</p>
-        <button class="primary" id="sync-scan">拍 QR 碼連接</button>
-        <input id="sync-photo" type="file" accept="image/*" capture="environment" hidden>
+    <section class="card">
+      <h2>自動同步</h2>
+      <div id="sync-off">
+        <p>電腦和手機共用同一個書庫和閱讀進度。資料放在您自己 GitHub 帳號的私人專案，只有您看得到。AI 金鑰不會同步。</p>
+        <div class="for-touch">
+          <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機拍下畫面上的 QR 碼。</p>
+          <button class="primary" id="sync-scan">拍 QR 碼連接</button>
+          <input id="sync-photo" type="file" accept="image/*" capture="environment" hidden>
+        </div>
+        <details id="sync-setup">
+          <summary>第一次設定</summary>
+          <ol>
+            <li><a href="https://github.com/new?name=novel-library&amp;visibility=private" target="_blank" rel="noreferrer">建立私人專案</a>。確認是「Private」，再按最下面的「Create repository」。</li>
+            <li>
+              <p><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">產生鑰匙</a>。GitHub 會先確認身分。</p>
+              <ol>
+                <li>往下捲到頁面中間的 <strong>Repository access</strong>。</li>
+                <li>選 <strong>Only select repositories</strong>，再從選單選 <strong>novel-library</strong>。</li>
+                <li>按最下面的 <strong>Generate token</strong>。</li>
+              </ol>
+              <p class="hint">如果看到一長串 repo、workflow 的勾選框，就是開到舊的頁面，請再按一次「產生鑰匙」。</p>
+            </li>
+            <li>複製鑰匙，貼到這裡。</li>
+          </ol>
+          <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
+        </details>
       </div>
-      <details id="sync-setup">
-        <summary>第一次設定</summary>
-        <ol>
-          <li><a href="https://github.com/new?name=novel-library&amp;visibility=private" target="_blank" rel="noreferrer">建立私人專案</a>。確認是「Private」，再按最下面的「Create repository」。</li>
-          <li><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">產生鑰匙</a>。GitHub 會先確認身分。進去後往下捲到頁面中間的「Repository access」，選「Only select repositories」，再從選單選 novel-library，最後按最下面的「Generate token」。如果看到一長串 repo、workflow 的勾選框，就是開到舊的頁面，請再按一次這個連結。</li>
-          <li>複製鑰匙，貼到這裡。</li>
-        </ol>
-        <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
-      </details>
-    </div>
-    <div id="sync-on" hidden>
-      <p id="sync-status" role="status"></p>
-      <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
-      <div id="sync-code" hidden>
-        <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與備份」按「拍 QR 碼連接」。</p>
-        <div id="sync-qr"></div>
-        <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台的「第一次設定」第 3 步。</p>
-        <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
+      <div id="sync-on" hidden>
+        <p id="sync-status" role="status"></p>
+        <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
+        <div id="sync-code" hidden>
+          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與備份」按「拍 QR 碼連接」。</p>
+          <div id="sync-qr"></div>
+          <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台的「第一次設定」第 3 步。</p>
+          <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
+        </div>
       </div>
-    </div>
-    <h2>備份</h2>
-    <p>把全部小說、譯名和閱讀進度存成一個檔案，可以放到 iCloud、Google 雲端硬碟或別的裝置。</p>
-    <p id="backup-status" class="hint"></p>
-    <button class="primary" id="backup">備份全部小說</button>
-    <h2>還原，或從別的裝置搬過來</h2>
-    <p>選擇備份檔。已經有的小說會合併，同一話的譯文不同時兩份都會留著，較新的當主要版本。</p>
-    <div class="row"><button class="primary" id="restore">選擇備份檔</button><button id="restore-folder">選擇 Windows 版的「書庫」資料夾</button></div>
-    <input id="restore-file" type="file" accept=".zip,application/zip" hidden>
-    <input id="restore-files" type="file" webkitdirectory hidden>
-    <form id="export-form">
+    </section>
+    <section class="card">
+      <h2>備份</h2>
+      <p>把全部小說、譯名和閱讀進度存成一個檔案，可以放到 iCloud、Google 雲端硬碟或別的裝置。</p>
+      <p id="backup-status" class="hint"></p>
+      <button class="primary" id="backup">備份全部小說</button>
+    </section>
+    <section class="card">
+      <h2>還原，或從別的裝置搬過來</h2>
+      <p>選擇備份檔。已經有的小說會合併，同一話的譯文不同時兩份都會留著，較新的當主要版本。</p>
+      <div class="row"><button class="primary" id="restore">選擇備份檔</button><button id="restore-folder">選擇 Windows 版的「書庫」資料夾</button></div>
+      <input id="restore-file" type="file" accept=".zip,application/zip" hidden>
+      <input id="restore-files" type="file" webkitdirectory hidden>
+    </section>
+    <form id="export-form" class="card">
       <h2>匯出或刪除一部小說</h2>
       <label for="export-book">小說</label>
       <select id="export-book" required></select>

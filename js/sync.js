@@ -67,6 +67,7 @@ async function sync(isSettled = false) {
 }
 
 export async function startSync({ guard, say, toast, onChange }) {
+  addEventListener("translated", show);
   onSynced = onChange;
   connection = await api.readSync();
   show();

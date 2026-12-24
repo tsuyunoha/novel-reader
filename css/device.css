@@ -32,8 +32,9 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 .notice { position: fixed; z-index: 4; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--side); }
 :is(#backup-reminder, #sync-alert) { border-color: var(--warning); color: var(--warning); font-size: .95rem; white-space: normal; }
 
-#view-backup h2 { margin: 2.5rem 0 .5rem; font-size: 1.15rem; }
-#view-backup h2:first-child { margin-top: 0; }
+/* 同步、備份、還原、匯出或刪除各自一框 */
+#view-backup .card { margin-bottom: 1.5rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 1rem; }
+#view-backup h2 { margin: 0 0 .75rem; color: var(--accent); font-size: 1.2rem; }
 #view-backup .row { flex-wrap: wrap; margin-top: 1.25rem; }
 .drop .paste-button { margin-bottom: 1rem; }
 .paste-button { min-width: 10rem; padding-block: .75rem; font-size: 1.1rem; }
@@ -45,7 +46,11 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 
 #sync-setup { margin-top: 1rem; }
 #sync-setup summary { cursor: pointer; }
-#sync-setup li { margin: .5rem 0; }
+#sync-setup ol { padding-left: 1.5rem; }
+#sync-setup > ol > li { margin: 1.25rem 0; }
+#sync-setup li p { margin: 0; }
+#sync-setup li ol { margin: .5rem 0; list-style: lower-alpha; }
+#sync-setup li li { margin: .4rem 0; }
 #sync-form { align-items: center; }
 #sync-form > .primary { margin: 0; }
 #sync-token { flex: 1; min-width: 10rem; margin: 0; }
@@ -53,6 +58,7 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 #sync-qr svg { display: block; width: 100%; height: auto; }
 
 @media (max-width: 600px) {
+  #view-backup .card { padding: 1rem 1.1rem 1.25rem; }
   main { padding-inline: calc(1.1rem + env(safe-area-inset-left)) calc(1.1rem + env(safe-area-inset-right)); }
   #toggle-nav.away { opacity: 0; visibility: hidden; }
   .drop { padding: 1.5rem 1rem; }

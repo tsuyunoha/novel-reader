@@ -6,7 +6,7 @@ import { createBatch } from "./batch.js";
 import { $, element } from "./dom.js";
 import { headingNumber } from "./split.js";
 
-const STATES = { waiting: t("等待處理"), running: t("處理中"), failed: t("失敗") };
+const STATES = { waiting: "等待處理", running: "處理中", failed: "失敗" };
 const lists = new Map(); // 每部小說一份清單：{section, heading, batch}
 let hooks; // {readTarget, findBook, onSaved, guard, showProgress, onFinish}
 let watching = false;
@@ -45,8 +45,7 @@ async function render({ items, titles, job }) {
   $("queue-list").replaceChildren(...unfinished.map((item) => element("li", {},
     element("span", {}, (item.kind === "terms" ? translateMessage(item.original) : item.original) || t("（無標題）"), element("small", {
       className: item.state === "failed" ? "problem" : "hint",
-      textContent: [title(item.book), STATES[item.state], translateMessage(item.error)].filter(Boolean).join("　"),
-    })),
+    }, title(item.book), "　", t(STATES[item.state]), "　", translateMessage(item.error) ?? "")),
     element("button", { textContent: t("移除"), hidden: item.state === "running", onclick: hooks.guard(() => removeItems([item.id])) }))));
   $("queue-start").hidden = job.running;
   $("queue-clear").onclick = hooks.guard(() => removeItems(unfinished.filter((item) => item.state !== "running").map((item) => item.id)));

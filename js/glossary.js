@@ -3,7 +3,7 @@ import { locale, t, translateMessage } from "./i18n.js";
 import { api } from "./api.js";
 import { $, element } from "./dom.js";
 
-const FIELDS = { ja: t("日文"), zh: t("中文"), type: t("類型"), old: t("舊譯名") };
+const FIELDS = { ja: "日文", zh: "中文", type: "類型", old: "舊譯名" };
 let hooks; // {guard, toast, startQueue}
 let bookId = "";
 let bookTitle = "";
@@ -13,7 +13,7 @@ let loaded = []; // 打開頁面時就有的名詞，之後才由翻譯加入的
 function termRow(term) {
   const row = element("tr", {},
     ...Object.entries(FIELDS).map(([name, label]) =>
-      element("td", {}, element("input", { value: name === "type" ? t(term.type) : term[name], name, lang: name === "ja" ? "ja" : "", ariaLabel: label }))),
+      element("td", {}, element("input", { value: name === "type" ? t(term.type) : term[name], name, lang: name === "ja" ? "ja" : "", ariaLabel: t(label) }))),
     element("td", { textContent: translateMessage(term.source) }),
     element("td", {}, element("button", { textContent: t("刪除"), onclick: () => row.remove() })));
   row.original = term;

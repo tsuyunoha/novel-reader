@@ -3,7 +3,7 @@ import { t } from "./i18n.js";
 import { element } from "./dom.js";
 import { matchToc, neededPages, pageLinks } from "./toc.js";
 
-const ORIGINS = { page: t("已確認"), toc: t("已和目錄對照"), manual: t("自己填的"), guess: t("依標題推算") };
+const ORIGINS = { page: "已確認", toc: "已和目錄對照", manual: "自己填的", guess: "依標題推算" };
 
 function missing(numbers) {
   const sorted = [...numbers].sort((a, b) => a - b);
@@ -49,7 +49,7 @@ export function createBatch({ onSave, onDiscard }) {
       regroup();
     };
     const isLow = chapter.model?.includes("品質可能較低");
-    row.model.textContent = chapter.model ? `${isLow ? t("⚠ 較低階的模型：") : ""}${chapter.model.replace(/（.*?）/g, "")}` : "";
+    row.model.replaceChildren(isLow ? t("⚠ 較低階的模型：") : "", chapter.model?.replace(/（.*?）/g, "") ?? "");
     row.model.className = isLow ? "low" : "";
     row.node = element("tr", {},
       element("td", {}, row.check), element("td", {}, row.no, row.versions), element("td", {}, row.title, row.original, row.model),
@@ -114,7 +114,9 @@ export function createBatch({ onSave, onDiscard }) {
       const exists = book.existing.has(no);
       const saving = !main.check.checked ? t("不存入") : !exists ? t("新增") : keepsBoth() ? t("新版本，舊的保留") : t("已存在，略過");
       const others = all.length > 1 ? t("另外 {0} 份留成舊版本", all.length - 1) : "";
-      main.status.textContent = problem || [saving, others, book.ncode && ORIGINS[main.origin]].filter(Boolean).join("\n");
+      const origin = book.ncode && ORIGINS[main.origin];
+      const parts = problem ? [problem] : [saving, others, origin && t(origin)].filter(Boolean);
+      main.status.replaceChildren(...parts.flatMap((part, i) => (i ? ["\n", part] : [part])));
       main.status.className = problem ? "problem" : "";
       const original = book.toc.episodes[no];
       main.original.textContent = original ? t("原網站第 {0} 話：{1}", no, original) : main.chapter.original ? t("原文標題：{0}", main.chapter.original) : "";
@@ -122,9 +124,11 @@ export function createBatch({ onSave, onDiscard }) {
     const saving = groups.filter(willSave);
     const gaps = missing(groups.filter(({ main }) => main.check.checked && isValid(numberOf(main))).map(({ main }) => numberOf(main)));
     const repeated = groups.filter(({ all }) => all.length > 1).length;
-    $("summary").textContent = t("找到 {0} 話，會存入 {1} 話。", groups.length, saving.length)
-      + (repeated ? t("其中 {0} 話有好幾個版本，可以在話數下面選主要版本。", repeated) : "")
-      + (gaps.length ? t("中間缺第 {0} 話。", gaps.join("、")) : "");
+    $("summary").replaceChildren(
+      t("找到 {0} 話，會存入 {1} 話。", groups.length, saving.length),
+      repeated ? t("其中 {0} 話有好幾個版本，可以在話數下面選主要版本。", repeated) : "",
+      gaps.length ? t("中間缺第 {0} 話。", gaps.join("、")) : "",
+    );
     $("problem").textContent = problems ? t("有些話數或標題需要修改，也可以取消勾選不要的章節。") : "";
     $("existing-row").hidden = !groups.some(({ main }) => book.existing.has(numberOf(main)));
 
