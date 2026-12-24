@@ -16,6 +16,7 @@ const lock = (options) => new Promise((resolve) => {
     return forever;
   }).catch(() => {
     if (!isHeld) return resolve(false); // 等不到
+    isOpen = false;
     close(); // 被另一個視窗拿走了
     showBusy(() => location.reload());
   });
@@ -88,15 +89,34 @@ function offerInstall() {
 
 // 離線使用和更新
 
-async function startOffline() {
+// 剛打開或剛切回來、還沒操作時，直接換成新版；之後才下載好的，改成顯示按鈕，不打斷閱讀和翻譯
+const FRESH = 10_000;
+let isOpen = false; // 書庫由這個視窗使用
+let isTranslating = false;
+let isReturning = false; // 切回來的，畫面上可能有填到一半的內容
+let freshUntil = performance.now() + FRESH;
+for (const name of ["pointerdown", "keydown", "wheel"]) addEventListener(name, () => { freshUntil = 0; }, { passive: true, capture: true });
+
+const canUpdateNow = () => isOpen && !isTranslating && !document.hidden && performance.now() < freshUntil
+  && !document.querySelector("dialog[open]") && (!isReturning || !$("view-read").hidden);
+
+async function startOffline(opened) {
   if (!("serviceWorker" in navigator)) return;
   const registration = await navigator.serviceWorker.register("sw.js");
   const offer = () => {
     if (!registration.waiting || !navigator.serviceWorker.controller) return; // 第一次安裝不算更新
+    if (canUpdateNow()) return registration.waiting.postMessage("update");
     $("update").hidden = false;
     $("update-button").onclick = () => registration.waiting.postMessage("update");
   };
-  offer();
+  opened.then(offer);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) return;
+    isReturning = true;
+    freshUntil = performance.now() + FRESH;
+    offer();
+    registration.update().catch(() => {}); // 手機常常只是切回來，不會重新打開，所以要自己檢查。沒有網路時略過
+  });
   registration.addEventListener("updatefound", () => {
     registration.installing.addEventListener("statechange", offer);
   });
@@ -112,6 +132,7 @@ async function startOffline() {
 
 let awake = null; // 正在要求或已經取得的 WakeLock
 export function keepAwake(wanted) {
+  isTranslating = wanted;
   if (!isTouch || !navigator.wakeLock) return;
   if (!wanted) {
     awake?.then((sentinel) => sentinel?.release());
@@ -127,11 +148,14 @@ export function keepAwake(wanted) {
 
 // 打開書庫。書庫正在另一個視窗使用時，會等使用者決定
 export async function startApp() {
-  startOffline().catch(() => {}); // 不能離線使用時，其他功能不受影響
+  let finish;
+  startOffline(new Promise((resolve) => { finish = resolve; })).catch(() => {}); // 不能離線使用時，其他功能不受影響
   // 重新整理時，前一個頁面可能還沒放開，所以等一下
   if (!await lock({ signal: AbortSignal.timeout(1500) })) await takeOver();
   await open();
   // 請瀏覽器在空間不足時不要清掉書庫。Firefox 會詢問使用者
   await navigator.storage?.persist?.();
   offerInstall();
+  isOpen = true;
+  finish();
 }
