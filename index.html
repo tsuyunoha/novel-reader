@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- 只允許連到翻譯、查譯名和查書名的網站，金鑰和小說不會送到別的地方 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="theme-color" content="#fbf9f3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="輕小說">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/180.png">
+<title>輕小說翻譯閱讀器</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/themes.css">
+<link rel="stylesheet" href="css/layout.css">
+<link rel="stylesheet" href="css/reader.css">
+<link rel="stylesheet" href="css/preferences.css">
+<link rel="stylesheet" href="css/device.css">
+<script src="js/boot.js"></script>
+</head>
+<body>
+<button id="toggle-nav" aria-controls="nav" aria-label="顯示或收起書庫">☰</button>
+<nav id="nav">
+  <a class="button primary" id="toggle-manage" href="#add"><span id="manage-label">新增與管理</span><span id="draft-count" hidden></span></a>
+  <h2 id="preferences-title" hidden>設定</h2>
+  <button id="toggle-preferences" aria-controls="preferences" aria-expanded="false" aria-label="設定：字型、大小、語言、主題" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L1.3 14.4V11l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.7a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg></button>
+  <div id="books"></div>
+  <a class="button" id="backup-reminder" href="#backup" hidden></a>
+  <div id="preferences" hidden>
+    <fieldset>
+      <legend>字型</legend>
+      <div id="fonts" class="choices">
+        <button type="button" data-font="noto-serif-tc" aria-label="思源宋體"><svg><use href="fonts/names.svg#noto-serif-tc"/></svg></button>
+        <button type="button" data-font="cactus-classical-serif" aria-label="仙人掌明體"><svg><use href="fonts/names.svg#cactus-classical-serif"/></svg></button>
+        <button type="button" data-font="noto-sans-tc" aria-label="思源黑體"><svg><use href="fonts/names.svg#noto-sans-tc"/></svg></button>
+        <button type="button" data-font="chocolate-classical-sans" aria-label="朱古力黑體"><svg><use href="fonts/names.svg#chocolate-classical-sans"/></svg></button>
+        <button type="button" data-font="chiron-goround-tc" aria-label="昭源環方"><svg><use href="fonts/names.svg#chiron-goround-tc"/></svg></button>
+        <button type="button" data-font="huninn" aria-label="粉圓體"><svg><use href="fonts/names.svg#huninn"/></svg></button>
+        <button type="button" data-font="lxgw-wenkai-tc" aria-label="霞鶩文楷"><svg><use href="fonts/names.svg#lxgw-wenkai-tc"/></svg></button>
+        <button type="button" data-font="iansui" aria-label="芫荽"><svg><use href="fonts/names.svg#iansui"/></svg></button>
+      </div>
+      <div id="imported-fonts" class="choices"></div>
+      <button id="import-font">匯入自己的字型檔</button>
+      <p id="font-error" class="problem" role="status"></p>
+      <input id="font-file" type="file" accept=".ttf,.otf,.woff,.woff2" hidden>
+      <p class="hint">附帶的字型都可以免費商用。<a href="fonts/OFL.txt" target="_blank">授權</a></p>
+    </fieldset>
+    <fieldset>
+      <legend>大小與寬度</legend>
+      <label for="font-size">字體大小 <output id="font-size-value"></output></label>
+      <input id="font-size" type="range" min="14" max="36">
+      <label for="line-width">每行字數 <output id="line-width-value"></output></label>
+      <input id="line-width" type="range" min="16" max="70">
+      <label class="check"><input id="bold" type="checkbox"> 粗體</label>
+    </fieldset>
+    <fieldset>
+      <legend>語言</legend>
+      <div id="languages" class="choices">
+        <button type="button" lang="zh-Hant" data-language="zh-Hant">中文</button>
+        <button type="button" lang="ja" data-language="ja">日本語</button>
+        <button type="button" lang="ko" data-language="ko">한국어</button>
+        <button type="button" lang="en" data-language="en">English</button>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>主題</legend>
+      <div id="themes" class="choices">
+        <button type="button" data-theme="default"><b aria-hidden="true">文</b>預設</button>
+        <button type="button" data-theme="paper"><b aria-hidden="true">文</b>米黃紙張</button>
+        <button type="button" data-theme="dark"><b aria-hidden="true">文</b>柔和深色</button>
+        <button type="button" data-theme="green"><b aria-hidden="true">文</b>淡綠護眼</button>
+      </div>
+    </fieldset>
+    <button id="reset-reading">全部恢復預設</button>
+  </div>
+</nav>
+<div id="where" aria-hidden="true"></div>
+<div id="toast" role="status"></div>
+<div id="update" hidden>有新版本。<button class="primary" id="update-button">更新</button></div>
+<main>
+  <div id="message" hidden>
+    <div role="status">
+      <p id="message-text"></p>
+      <p id="message-model"></p>
+      <p id="message-switched"></p>
+    </div>
+    <button id="cancel" hidden>暫停</button>
+    <button id="copy-error" hidden>複製錯誤內容</button>
+    <button id="close-message">關閉</button>
+  </div>
+
+  <header id="manage" hidden>
+    <h1>新增與管理</h1>
+    <div class="tabs">
+      <a href="#add">AI 翻譯</a>
+      <a href="#paste">貼上譯文</a>
+      <a href="#backup">備份與搬移</a>
+      <a href="#help">怎麼用</a>
+    </div>
+  </header>
+
+  <section id="view-add" hidden>
+    <div id="install" hidden>
+      <div data-how="button">
+        <h2>安裝成 App</h2>
+        <p>安裝後有自己的圖示和視窗，沒有網路也能打開閱讀。</p>
+      </div>
+      <div data-how="ios">
+        <h2>先加入主畫面</h2>
+        <ol>
+          <li>按瀏覽器的分享按鈕，選「加入主畫面」。</li>
+          <li>之後都從主畫面的圖示打開。</li>
+        </ol>
+        <p>主畫面的 App 和瀏覽器的書庫是分開的，所以請先加入再開始使用。只在瀏覽器裡用的話，7 天沒打開，小說可能會被清掉。</p>
+      </div>
+      <div data-how="mac">
+        <h2>先加入 Dock</h2>
+        <p>在上方選單列選「檔案」→「加入 Dock」，之後從 Dock 打開。Dock 的 App 和 Safari 的書庫是分開的，所以請先加入再開始使用。</p>
+      </div>
+      <div class="row"><button class="primary" id="install-button" data-how="button">安裝</button><button id="install-later">先不要</button></div>
+    </div>
+    <ol id="guide" hidden>
+      <li id="guide-key">
+        <h2>填入免費的 Gemini 金鑰</h2>
+        <p id="guide-key-done">金鑰已經填好了。</p>
+        <form id="guide-form">
+          <p>翻譯由 Google 的 Gemini 進行，要先用 Google 帳號申請一組免費的金鑰，只要做一次。</p>
+          <div class="key-steps"></div>
+          <label for="guide-input">API 金鑰</label>
+          <div class="row"><input id="guide-input" type="password" autocomplete="off" required><button class="primary">檢查並儲存</button></div>
+          <p id="guide-error" class="problem" role="status"></p>
+          <p class="hint">金鑰只存在這台裝置。只想閱讀或貼上別處的譯文時，可以不填。</p>
+        </form>
+      </li>
+      <li>
+        <h2>複製一話小說</h2>
+        <p>到<a href="https://yomou.syosetu.com/" target="_blank" rel="noreferrer">小説家になろう ↗</a>找一部小說，打開其中一話。</p>
+        <p class="for-keys">在那一頁按 <kbd>Ctrl</kbd>+<kbd>A</kbd> 全選，再按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 複製。</p>
+        <p class="for-touch">在那一頁長按文字，選「全選」，再按「拷貝」或「複製」。</p>
+      </li>
+      <li>
+        <h2>回到這裡貼上</h2>
+        <p class="for-keys">按 <kbd>Ctrl</kbd>+<kbd>V</kbd> 就會開始翻譯，通常要一兩分鐘。翻好後按「存入」，就能開始閱讀。</p>
+        <p class="for-touch">按「貼上」就會開始翻譯，通常要一兩分鐘，請先停在這個畫面。翻好後按「存入」，就能開始閱讀。</p>
+      </li>
+    </ol>
+    <div id="ai">
+      <details id="ai-settings">
+        <summary>AI 設定<span id="ai-current"></span></summary>
+        <form id="settings-form">
+          <label for="provider">使用的 AI</label>
+          <select id="provider"></select>
+          <label for="model">模型</label>
+          <input id="model" list="models">
+          <datalist id="models"><option value="gemini-3.6-flash"><option value="gemini-3.5-flash-lite"><option value="gemini-3.8-flash"></datalist>
+          <label for="key">API 金鑰</label>
+          <input id="key" type="password" autocomplete="off">
+          <p class="hint">金鑰只存在這台裝置，不會放進備份。</p>
+          <details id="key-guide">
+            <summary>怎麼拿到免費的 Gemini 金鑰？</summary>
+            <div class="key-steps"></div>
+          </details>
+          <button class="primary">儲存</button>
+        </form>
+      </details>
+      <button id="usage" aria-describedby="usage-tip" hidden><span id="battery" aria-hidden="true"><span id="battery-level"></span></span><span id="usage-count"></span></button>
+      <div id="usage-tip" role="tooltip"></div>
+    </div>
+    <div class="drop">
+      <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+      <p class="for-keys">在小說的章節網頁按 Ctrl+A、Ctrl+C，回到這裡按 Ctrl+V，就會開始翻譯。可以連續貼很多話，也可以一次貼上很多話的日文。</p>
+      <button type="button" class="primary paste-button for-touch">貼上</button>
+      <p class="for-touch">在小說的章節網頁長按文字，全選、複製，再回到這裡按「貼上」，就會開始翻譯。可以連續貼很多話。翻譯時請停在這個畫面。</p>
+      <button type="button" id="choose-originals">選擇日文的 txt、md 檔（可多選）</button>
+      <input id="original-files" type="file" accept=".txt,.md" multiple hidden>
+    </div>
+    <form id="add-form" hidden>
+      <h2 id="add-summary"></h2>
+      <ul id="add-notes" class="hint"></ul>
+      <label for="add-book">這是哪一部小說</label>
+      <select id="add-book"></select>
+      <div id="add-new">
+        <label for="add-url">小說網址</label>
+        <input id="add-url" type="url" placeholder="https://ncode.syosetu.com/n1234ab/">
+      </div>
+      <button class="primary" id="add-start"></button>
+    </form>
+    <div id="queue" hidden>
+      <h2 id="queue-summary"></h2>
+      <ul id="queue-list"></ul>
+      <div class="row"><button class="primary" id="queue-start">繼續翻譯</button><button id="queue-clear">清除還沒翻的</button></div>
+    </div>
+    <div id="done"></div>
+  </section>
+
+  <section id="view-paste" hidden>
+    <label for="paste-book">存進哪一部小說</label>
+    <select id="paste-book"></select>
+    <div id="new-book">
+      <label for="book-title">中文書名</label>
+      <input id="book-title">
+      <label for="book-url">小說網址（選填）</label>
+      <input id="book-url" type="url" placeholder="https://ncode.syosetu.com/n1234ab/">
+    </div>
+    <div class="drop">
+      <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
+      <p class="for-keys">複製翻譯好的內容，在這裡按 Ctrl+V。可以一次貼很多話，會自動分開，不用 AI 重新翻譯。一段日文、一段中文的內容會只留下中文。</p>
+      <button type="button" class="primary paste-button for-touch">貼上</button>
+      <p class="for-touch">複製翻譯好的內容，在這裡按「貼上」。可以一次貼很多話，會自動分開，不用 AI 重新翻譯。一段日文、一段中文的內容會只留下中文。</p>
+      <button type="button" id="choose-files">選擇 txt、md 檔（可多選）</button>
+      <input id="text-files" type="file" accept=".txt,.md" multiple hidden>
+    </div>
+    <div id="paste-batch" hidden>
+      <div id="batch-filter" hidden>
+        <label class="check"><input id="keep-chinese" type="checkbox" checked> 只留中文</label>
+        <details><summary id="removed-summary"></summary><ul id="removed-lines" lang="ja"></ul></details>
+      </div>
+      <div id="find-row">
+        <label class="check"><input id="find-pasted" type="checkbox"> 存入後自動整理名詞對照表</label>
+        <p id="find-pasted-hint" class="hint"></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="view-backup" hidden>
+    <h2>備份</h2>
+    <p>小說存在這台裝置裡。備份會把全部小說、譯名和閱讀進度存成一個檔案，請放到 iCloud、Google 雲端硬碟或別的裝置。</p>
+    <p id="backup-status" class="hint"></p>
+    <button class="primary" id="backup">備份全部小說</button>
+    <h2>還原，或從別的裝置搬過來</h2>
+    <p>選擇備份檔。已經有的小說會合併，同一話的譯文不同時兩份都會留著，較新的當主要版本。</p>
+    <div class="row"><button class="primary" id="restore">選擇備份檔</button><button id="restore-folder">選擇 Windows 版的「書庫」資料夾</button></div>
+    <input id="restore-file" type="file" accept=".zip,application/zip" hidden>
+    <input id="restore-files" type="file" webkitdirectory hidden>
+    <form id="export-form">
+      <h2>匯出或刪除一部小說</h2>
+      <label for="export-book">小說</label>
+      <select id="export-book" required></select>
+      <label for="export-type">格式</label>
+      <select id="export-type">
+        <option value="zip">zip：可以再匯入</option>
+        <option value="md">單一 md 檔：全部章節合在一起，方便閱讀</option>
+      </select>
+      <div class="row"><button class="primary">匯出</button><button type="button" id="remove-book">刪除這部小說</button></div>
+    </form>
+  </section>
+
+  <article id="view-read" hidden>
+    <header>
+      <p id="read-book"></p>
+      <h1 id="read-title" lang="zh-Hant"></h1>
+    </header>
+    <p id="read-model"></p>
+    <div id="read-versions" hidden>
+      <label for="version">版本</label>
+      <select id="version"></select>
+      <button id="restore-version">改用這一版</button>
+      <button id="delete-version">刪除這一版</button>
+    </div>
+    <div id="read-body" lang="zh-Hant"></div>
+    <div class="pager"><a id="previous">上一話</a><a id="next">下一話</a></div>
+    <p class="hint"><a id="read-source" target="_blank" rel="noreferrer">看原文網頁</a></p>
+  </article>
+
+  <section id="view-numbers" hidden>
+    <h1>更正話數</h1>
+    <p id="numbers-book"></p>
+    <form id="numbers-form">
+      <label>原文網址（小說目錄頁）<input id="toc-url" type="url" placeholder="https://ncode.syosetu.com/n0000aa/"></label>
+      <button class="primary">一鍵刷新話數</button>
+    </form>
+    <p class="hint">貼上網址就會開始檢查，貼錯或想更換時，直接改成別的網址。需要目錄時會列出是哪一頁。也可以自己修改話數，改錯時會提醒您。譯文和舊版本會一起移動。兩話改成相同的話數時會合併，較新的當主要版本，另一份可以在閱讀時切換。</p>
+    <table>
+      <thead><tr><th>話數</th><th>標題</th><th>狀態</th><th></th></tr></thead>
+      <tbody id="numbers-rows"></tbody>
+    </table>
+    <button class="primary" id="save-numbers">儲存</button>
+  </section>
+
+  <section id="view-glossary" hidden>
+    <h1>名詞對照表</h1>
+    <p id="glossary-book"></p>
+    <p class="hint">之後翻譯的章節會沿用這裡的譯名。修改中文後按「儲存」，會先列出章節裡要更新幾處，確認後才更新。「舊譯名」是章節裡要換掉的寫法，也可以自己填，用「、」分開。</p>
+    <table>
+      <thead><tr><th>日文</th><th>中文</th><th>類型</th><th>舊譯名</th><th>來源</th><th></th></tr></thead>
+      <tbody id="terms"></tbody>
+    </table>
+    <div class="row"><button id="add-term">新增名詞</button><button class="primary" id="save-terms">儲存</button><button id="rename-terms">更新譯文…</button><button id="find-terms">從譯文整理名詞…</button></div>
+  </section>
+
+  <section id="view-help" hidden>
+    <details open><summary>怎麼翻譯下一話？</summary><p class="for-keys">在小說網站打開那一話，按 Ctrl+A、Ctrl+C，回到「AI 翻譯」按 Ctrl+V。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p><p class="for-touch">在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。</p></details>
+    <details><summary>為什麼不能只貼網址？</summary><p>小說網站的規定不允許程式自動讀取網頁，所以要自己複製。</p></details>
+    <details><summary>話數和標題寫的不一樣？</summary><p>原網站會把序章、番外也算成一話，所以可能差幾話。工具會自動排好順序，不用處理。真的排錯時，可以在書名下面的「更正話數」修改。</p></details>
+    <details><summary>角色名字翻得不對，或前後不一樣？</summary><p>在書名下面的「名詞對照表」修改，按「儲存」後，可以一起更新已經翻好的章節。</p></details>
+    <details><summary>「AI 設定」右邊的電池是什麼？</summary><p>估計今天還能免費翻譯幾次。用完後會改用較低階的模型，隔天會重新計算。</p></details>
+    <details><summary>已經有別處翻好的譯文？</summary><p>到「貼上譯文」一次貼上，或選擇 txt、md 檔，會自動分成一話一話。</p></details>
+    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡，不會自動同步。到「備份與搬移」存成一個檔案，在另一台裝置用「選擇備份檔」讀取，會接著上次讀的地方。</p></details>
+    <details><summary>怎麼調整字型、大小和顏色？</summary><p>按左側右上角的齒輪，可以改字型、字體大小、每行字數和主題。</p><p class="for-keys">閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。</p></details>
+    <details><summary>沒有網路時可以看嗎？</summary><p>可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。</p></details>
+    <details><summary>出現錯誤怎麼辦？</summary><p>先照畫面上的說明試一次。還是不行時，按「複製錯誤內容」貼給幫忙的人看，裡面不會有您的金鑰。</p></details>
+  </section>
+</main>
+
+<dialog id="toc-dialog" aria-labelledby="toc-title">
+  <h2 id="toc-title">需要原網站的目錄</h2>
+  <div id="toc-changes">
+    <p>這些話數和原網站不符，要這樣更正嗎？譯文都會保留。</p>
+    <ul id="toc-moves"></ul>
+    <button class="primary" id="toc-fix">照這樣更正</button>
+  </div>
+  <p id="toc-text"></p>
+  <div id="toc-pages" class="page-links"></div>
+  <div id="toc-how">
+    <p class="for-keys">打開目錄頁後按 Ctrl+A、Ctrl+C，回到這個視窗按 Ctrl+V，就會自動更正。</p>
+    <p class="for-touch">打開目錄頁後全選、複製，回到這裡按「貼上」，就會自動更正。</p>
+    <button type="button" class="primary paste-button for-touch">貼上</button>
+  </div>
+  <p id="toc-error" class="problem" role="status"></p>
+  <div class="row"><button id="toc-keep">保留我填的話數</button><a class="button" id="toc-manual">自己修改話數</a><button id="toc-close">關閉</button></div>
+</dialog>
+
+<dialog id="rename-dialog" aria-labelledby="rename-title">
+  <h2 id="rename-title">更新章節裡的譯名</h2>
+  <div class="range">第 <input id="rename-first" type="number" min="1" aria-label="從第幾話"> 話到第 <input id="rename-last" type="number" min="1" aria-label="到第幾話"> 話</div>
+  <p id="rename-summary" role="status"></p>
+  <ul id="rename-changes"></ul>
+  <details id="rename-details"><summary>會更新的章節</summary><ul id="rename-chapters"></ul></details>
+  <p id="rename-skipped" class="hint"></p>
+  <div class="row"><button id="rename-close">先不要更新</button><button class="primary" id="rename-apply">確認更新</button></div>
+</dialog>
+
+<dialog id="busy" aria-labelledby="busy-title">
+  <h2 id="busy-title">閱讀器已經在另一個視窗打開</h2>
+  <p>同時只能在一個視窗使用，才不會互相蓋掉修改。</p>
+  <div class="row"><button class="primary" id="busy-take">改在這裡使用</button></div>
+</dialog>
+
+<template id="key-steps">
+  <ol>
+    <li>打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">Google AI Studio 的金鑰頁</a>，登入後按右上角的「Create API key」。</li>
+    <li>專案選「Default Gemini Project」，再按「Create key」。沒有這個專案時，建立一個新的。</li>
+    <li>複製金鑰，貼到這一頁的「API 金鑰」，再按儲存。</li>
+  </ol>
+  <p>清單裡已經有標示「Free tier」的金鑰時，按那一列的複製圖示就好，不用再建立。</p>
+  <ul>
+    <li>不要選綁定過付款方式的專案，否則可能會收費。</li>
+    <li>金鑰就像密碼，不要傳給別人，也不要放進截圖。</li>
+    <li>使用免費版時，Google 會用送出的內容改善產品。</li>
+    <li>免費版每天有次數上限，可以到<a href="https://aistudio.google.com/rate-limit" target="_blank" rel="noreferrer">用量頁</a>查看。</li>
+  </ul>
+</template>
+
+<template id="batch-template">
+  <div class="batch">
+    <h2 data-id="summary"></h2>
+    <ul data-id="notes" class="hint"></ul>
+    <details data-id="guess" class="guess" hidden>
+      <summary>話數已自動排好，可以直接存入。想和原網站完全一致？（可略過）</summary>
+      <p>原網站可能穿插番外或短篇，所以話數可能和標題差幾話，不影響閱讀順序。打開下面的目錄頁，全選、複製，再回到這裡貼上，就會自動對照。之後翻譯原網站的章節時，也會自動更正。</p>
+      <div data-id="guess-pages" class="page-links"></div>
+    </details>
+    <p data-id="problem" class="problem" role="status"></p>
+    <div class="controls">
+      <button data-id="all" type="button">全選／全不選</button>
+      <span data-id="order">從第 <input data-id="start" type="number" min="1" aria-label="起始話數"> 話開始 <button data-id="renumber" type="button">依順序重新編號</button></span>
+      <label data-id="existing-row">已存在的話
+        <select data-id="existing"><option value="add">存成新版本，舊的保留</option><option value="skip">略過</option></select>
+      </label>
+    </div>
+    <div class="batch-list">
+      <table>
+        <thead><tr><th></th><th>話數</th><th>標題</th><th>字數</th><th>狀態</th></tr></thead>
+        <tbody data-id="rows"></tbody>
+      </table>
+    </div>
+    <div class="row"><button class="primary" data-id="save" type="button"></button><button data-id="discard" type="button" hidden>刪除沒勾選的</button></div>
+  </div>
+</template>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

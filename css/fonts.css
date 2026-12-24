@@ -1,0 +1,9 @@
+/* 附帶的字型，只有用到時才會載入。授權寫在 fonts/OFL.txt */
+@font-face { font-family: "noto-serif-tc"; src: url("../fonts/noto-serif-tc.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "cactus-classical-serif"; src: url("../fonts/cactus-classical-serif.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "noto-sans-tc"; src: url("../fonts/noto-sans-tc.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "chocolate-classical-sans"; src: url("../fonts/chocolate-classical-sans.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "chiron-goround-tc"; src: url("../fonts/chiron-goround-tc.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "huninn"; src: url("../fonts/huninn.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "lxgw-wenkai-tc"; src: url("../fonts/lxgw-wenkai-tc.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "iansui"; src: url("../fonts/iansui.woff2") format("woff2"); font-display: swap; }

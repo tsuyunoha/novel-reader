@@ -1,0 +1,96 @@
+// 讀取剪貼簿，把從小說網頁複製的內容整理成純文字。注音（ruby）會變成「漢字《讀音》」。
+import { t } from "./i18n.js";
+
+function toText(element) {
+  const copy = element.cloneNode(true);
+  copy.querySelectorAll("rp, script, style").forEach((node) => node.remove());
+  copy.querySelectorAll("rt").forEach((node) => node.replaceWith(`《${node.textContent}》`));
+  copy.querySelectorAll("br").forEach((node) => node.replaceWith("\n"));
+  const paragraphs = copy.querySelectorAll("p");
+  if (!paragraphs.length) return copy.textContent.trim();
+  return [...paragraphs].map((node) => node.textContent.replace(/\n+/g, "\n").replace(/^\n|\n$/g, "")).join("\n").trim();
+}
+
+// 手機的瀏覽器複製網頁時，可能會拿掉分辨各區塊的標記。這時依文字的順序判斷：
+// 「1/677」這一行的下一行是標題，之後到「前へ」「目次」「次へ」之前是內文
+function readPlainPage(text) {
+  const lines = text.split(/\r?\n/);
+  const at = lines.findIndex((line) => /^\d+\s*\/\s*\d+$/.test(line.trim()));
+  const title = lines.findIndex((line, i) => at >= 0 && i > at && line.trim());
+  if (title < 0) return null;
+  const end = lines.findIndex((line, i) => i > title && /^[<＜«\s]*(?:前へ|目次|次へ)/.test(line));
+  const body = lines.slice(title + 1, end < 0 ? undefined : end).join("\n").trim();
+  return body ? { number: lines[at].trim().match(/^\d+/)[0], title: lines[title].trim(), text: body } : null;
+}
+
+// 找出這一頁是哪部小說的第幾話。看不出話數時，網址只有小說編號。
+function findUrl(page, plain) {
+  const links = [...page.querySelectorAll("a[href]")].map((link) => link.getAttribute("href"));
+  const match = (pattern) => links.map((link) => link.match(pattern)?.[1]).find(Boolean);
+  // 「小説情報」和前後話的連結一定屬於這部小說；其他連結可能是推薦作品
+  const ncode = match(/ncode\.syosetu\.com\/novelview\/infotop\/ncode\/(n\d+[a-z]+)/i)
+    ?? match(/ncode\.syosetu\.com\/(n\d+[a-z]+)\/\d+/i);
+  if (!ncode) return "";
+  const number = page.querySelector(".p-novel__number")?.textContent.match(/(\d+)\s*\/\s*\d+/)?.[1] ?? plain?.number;
+  return `https://ncode.syosetu.com/${ncode.toLowerCase()}/${number ? `${number}/` : ""}`;
+}
+
+// 目錄頁的每一話，回傳 {ncode, episodes: {話數: 標題}}；不是目錄頁時回傳 null
+function readToc(page) {
+  const books = new Map();
+  for (const link of page.querySelectorAll("a[href]")) {
+    const [, ncode, no] = link.getAttribute("href").match(/ncode\.syosetu\.com\/(n\d+[a-z]+)\/(\d+)\/?$/i) ?? [];
+    const title = link.textContent.trim();
+    if (!no || !title) continue;
+    const id = ncode.toLowerCase();
+    if (!books.has(id)) books.set(id, { ncode: id, episodes: {}, sure: false });
+    books.get(id).episodes[no] = title;
+    books.get(id).sure ||= link.classList.contains("p-eplist__subtitle");
+  }
+  // 其他頁面也可能有一兩個章節連結，所以沒有目錄的標記時，要有三話以上才算
+  return [...books.values()].find((book) => book.sure || Object.keys(book.episodes).length >= 3) ?? null;
+}
+
+// 從剪貼簿的內容取出 {url, title, text, toc}。看不出來的欄位是空字串，toc 只有目錄頁才有。
+export function readClipboard(clipboard) {
+  const page = new DOMParser().parseFromString(clipboard.getData("text/html"), "text/html");
+  const sections = [...page.querySelectorAll(".p-novel__text")];
+  if (!sections.length) {
+    const plain = readPlainPage(clipboard.getData("text/plain"));
+    const url = plain ? findUrl(page, plain) : "";
+    if (url) return { url, title: plain.title, text: plain.text, toc: null };
+    const text = page.querySelector("ruby") ? toText(page.body) : clipboard.getData("text/plain");
+    return { url: "", title: "", text, toc: readToc(page) };
+  }
+  const text = sections.map((section) => {
+    const name = section.classList.contains("p-novel__text--preface") ? "【前書き】"
+      : section.classList.contains("p-novel__text--afterword") ? "【後書き】" : "【本文】";
+    return sections.length > 1 ? `${name}\n${toText(section)}` : toText(section);
+  }).join("\n");
+  return { url: findUrl(page), title: page.querySelector(".p-novel__title")?.textContent.trim() ?? "", text, toc: null };
+}
+
+// 沒有鍵盤時，用「貼上」按鈕讀取剪貼簿，整理成和貼上事件相同的樣子
+async function openClipboard() {
+  const data = {};
+  try {
+    for (const item of await navigator.clipboard.read()) {
+      for (const type of item.types) if (type.startsWith("text/")) data[type] = await (await item.getType(type)).text();
+    }
+  } catch {
+    throw new Error(t("沒有讀到剪貼簿。請再按一次「貼上」，並允許貼上。"));
+  }
+  return { getData: (type) => data[type] ?? "" };
+}
+
+// 按快速鍵貼上，或按「貼上」按鈕時，呼叫 onPaste。傳入的是剪貼簿，用按鈕時要等它讀完
+export function watchPaste(onPaste) {
+  document.addEventListener("paste", (event) => {
+    // 在輸入框裡是一般貼上；但剛填完新書名就貼上整章時，不該把整章塞進單行的欄位
+    const isChapter = event.clipboardData.getData("text/plain").trim().includes("\n");
+    if (event.target.closest("input, textarea") && !(event.target.closest("#new-book, #add-new, #toc-url") && isChapter)) return;
+    event.preventDefault();
+    onPaste(event.clipboardData);
+  });
+  for (const button of document.querySelectorAll(".paste-button")) button.onclick = () => onPaste(openClipboard());
+}

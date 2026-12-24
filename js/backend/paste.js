@@ -1,0 +1,34 @@
+// 把在其他地方翻譯好的章節存進書庫，不使用 AI
+import { UserError } from "./errors.js";
+import * as library from "./library.js";
+import * as source from "./source.js";
+import * as store from "./store.js";
+import { splitLines } from "./text.js";
+import { SECTIONS } from "./translate.js";
+
+// 存入一話或很多話。先檢查全部內容，有問題就一話都不存。同一話有好幾份時，排在最後的當主要版本
+export async function savePasted({ book, book_title, book_url, chapters, toc }) {
+  const items = chapters.map((chapter) => ({ ...chapter, no: Number(chapter.no), title: chapter.title.trim(), text: chapter.text.trim() }));
+  if (!items.length || items.some((item) => !item.text || !item.title || !(item.no >= 1))) throw new UserError("每一話都要有話數、標題和內容。");
+
+  const target = book ? { book } : await newBook(book_title.trim(), book_url.trim());
+  return store.change(() => {
+    if (target.novel) library.createBook(target.book, target.novel, { title: book_title.trim(), source: library.PASTED, terms: [] });
+    library.saveToc(target.book, toc);
+    for (const { no, title, original_title, origin, text } of items) {
+      library.saveChapter(target.book, no, {
+        title, original_title, origin, model: library.PASTED,
+        lines: splitLines(text).map((line) => SECTIONS.get(line.trim()) ?? line.trim()),
+      });
+    }
+    return { book: target.book, no: Math.min(...items.map(({ no }) => no)) };
+  });
+}
+
+// 回傳 {book, novel}；書庫裡已經有這部小說時沒有 novel
+async function newBook(title, url) {
+  if (!title) throw new UserError("請填寫新小說的中文書名。");
+  if (!url) return { book: `x${Math.floor(Date.now() / 1000)}`, novel: { title: "", author: "" } };
+  const book = source.parseUrl(url);
+  return library.hasBook(book) ? { book } : { book, novel: await source.fetchNovel(book) };
+}

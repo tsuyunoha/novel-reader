@@ -1,0 +1,61 @@
+/* 閱讀頁：仿輕小說內頁的排版 */
+#view-read {
+  max-width: calc(var(--line-width) * 1em);
+  font-family: var(--reader-font), "noto-serif-tc", serif;
+  font-size: calc(var(--font-size) * 1px);
+  font-weight: var(--reader-weight);
+  line-height: 2;
+}
+#view-read header { margin-bottom: 3rem; text-align: center; }
+#view-read header p { margin: 0; color: var(--muted); font-size: .95rem; }
+#view-read h1 { margin-top: .75rem; font-size: 1.7rem; }
+#read-body p { margin: 0; text-indent: 2em; text-align: justify; line-break: strict; }
+/* 對話的引號本身已經有留白，只縮排一格 */
+#read-body p.speech { text-indent: 1em; }
+#read-body p.space { height: 2em; }
+#read-body h2 { margin: 2.5rem 0 1rem; font-size: 1rem; text-align: center; color: var(--muted); }
+#read-body .note { font-size: .92em; color: var(--muted); }
+.pager { display: flex; justify-content: space-between; margin: 3rem 0 1rem; }
+/* 這一話用什麼翻譯；用到輕量模型時改成醒目的提醒 */
+#read-model { margin: -2.25rem 0 2.5rem; color: var(--muted); font: 400 .9rem/1.6 var(--ui-font, "Noto Sans TC"), "Noto Sans TC", "Microsoft JhengHei", sans-serif; text-align: center; }
+#read-model.low { margin-top: -1.5rem; padding: .6rem 1rem; border: 2px solid var(--warning); border-radius: 6px; background: color-mix(in srgb, var(--warning) 12%, transparent); color: var(--warning); font-size: 1rem; font-weight: 600; text-align: left; }
+#read-versions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin: -1rem 0 2.5rem; font: 400 .9rem/1.6 var(--ui-font, "Noto Sans TC"), "Noto Sans TC", "Microsoft JhengHei", sans-serif; }
+#read-versions label { margin: 0; }
+#read-versions select { flex: 1; width: auto; min-width: 12rem; }
+
+/* 往上捲時淡淡顯示目前在哪一話，放在右上角的空白處，避免蓋住內文 */
+#where {
+  position: fixed;
+  z-index: 1;
+  top: .75rem;
+  right: 1.5rem;
+  max-width: 17rem;
+  padding: .2rem .75rem;
+  overflow: hidden;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 88%, transparent);
+  color: var(--muted);
+  font-size: .85rem;
+  text-align: right;
+  white-space: pre-line;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .4s;
+}
+#where.shown { opacity: 1; }
+
+/* 估計的 Gemini 剩餘用量，畫成電量 */
+#usage { position: absolute; top: .4rem; right: .5rem; display: flex; align-items: center; gap: .4rem; height: 2.3rem; padding: 0 .6rem; border-color: transparent; font-size: .9rem; font-variant-numeric: tabular-nums; }
+#battery { position: relative; width: 1.7rem; height: .9rem; padding: 2px; border: 1.5px solid currentColor; border-radius: 3px; }
+#battery::after { content: ""; position: absolute; top: 25%; right: -4px; width: 2.5px; height: 50%; border-radius: 0 1px 1px 0; background: currentColor; }
+#battery-level { display: block; height: 100%; border-radius: 1px; background: var(--accent); }
+#usage.low { color: var(--warning); }
+#usage.low #battery-level { background: var(--warning); }
+#usage-tip { position: absolute; z-index: 4; top: 3rem; right: 0; width: min(20rem, 100%); padding: .75rem .9rem; border: 1px solid var(--line); border-radius: 6px; background: var(--paper); box-shadow: 0 .3rem 1rem rgb(0 0 0 / .2); font-size: .9rem; visibility: hidden; }
+#usage-tip dl { display: grid; grid-template-columns: auto 1fr; margin: 0; }
+#usage-tip dt, #usage-tip dd { margin: 0; padding: .4rem 0; border-bottom: 1px solid var(--line); }
+#usage-tip dt { padding-right: 1rem; color: var(--muted); }
+#usage-tip dd { font-weight: 600; overflow-wrap: anywhere; }
+#usage-tip a { display: inline-block; }
+#usage-tip p { margin: .5rem 0 0; color: var(--muted); font-size: .8rem; }
+#usage-tip.shown { visibility: visible; }

@@ -1,0 +1,62 @@
+/* 四個主題的顏色。選主題的按鈕也用 data-theme，直接顯示自己的顏色。
+   accent 用在文字和細線，fill 用在整塊的底色，所以比較沉、不刺眼 */
+
+/* 預設：跟著電腦的淺色或深色模式 */
+:root, [data-theme="default"] {
+  color-scheme: light dark;
+  --paper: light-dark(#fbf9f3, #232624);
+  --side: light-dark(#f1ede2, #2c302d);
+  --ink: light-dark(#3d3a35, #cfcdc4);
+  --muted: light-dark(#6f695e, #9fa198);
+  --line: light-dark(#e2dccd, #404541);
+  --accent: light-dark(#467558, #a3c4aa);
+  --fill: light-dark(#4f7d61, #4b6954);
+  --on-fill: light-dark(#ffffff, #f0f4ee);
+  --warning: light-dark(#8a5a00, #dfb878);
+  --error: light-dark(#a3372c, #e8a096);
+}
+
+/* 米黃紙張 */
+[data-theme="paper"] {
+  color-scheme: light;
+  --paper: #f8f0de;
+  --side: #f0e5cc;
+  --ink: #4a3f33;
+  --muted: #72634d;
+  --line: #e0d2b4;
+  --accent: #8f5b36;
+  --fill: #996339;
+  --on-fill: #ffffff;
+  --warning: #855500;
+  --error: #a03a2c;
+}
+
+/* 柔和深色：帶藍的灰底，字不用純白，減少刺眼 */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #2b303a;
+  --side: #343a46;
+  --ink: #cfd2d8;
+  --muted: #a3aab7;
+  --line: #464e5c;
+  --accent: #a9c0dc;
+  --fill: #4d6480;
+  --on-fill: #f0f4f9;
+  --warning: #dfbc80;
+  --error: #eaa49b;
+}
+
+/* 淡綠護眼 */
+[data-theme="green"] {
+  color-scheme: light;
+  --paper: #e6efe0;
+  --side: #d8e6d1;
+  --ink: #344235;
+  --muted: #556655;
+  --line: #c3d4bc;
+  --accent: #3a6e4b;
+  --fill: #467a57;
+  --on-fill: #ffffff;
+  --warning: #755000;
+  --error: #9c3428;
+}
