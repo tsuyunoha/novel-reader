@@ -105,7 +105,12 @@ export function splitChapters(source) {
   const body = (from, to) => lines.slice(from, to)
     .map((line) => line.replace(/^#+\s*(作者前言|本文|作者後記)\s*$/, "## $1")).join("\n").trim();
   const all = headings.map(([line, heading], i) => ({ ...heading, line, text: body(line + 1, headings[i + 1]?.[0]) }));
-  // 只有「第二十一卷」一行、底下接著各話的標題時，底下每一話都屬於那一卷
+  const { chapters, empty } = joinVolumes(all);
+  return { chapters, before: body(0, headings[0]?.[0]), empty };
+}
+
+// 只有「第二十一卷」一行、底下接著各話的標題時，底下每一話都屬於那一卷。同時去掉沒有內文的標題
+function joinVolumes(all) {
   let volume = null;
   let volumes = 0;
   for (const chapter of all) {
@@ -115,7 +120,7 @@ export function splitChapters(source) {
     } else if (volume) addVolume(chapter, volume);
   }
   const chapters = all.filter((chapter) => chapter.text);
-  return { chapters, before: body(0, headings[0]?.[0]), empty: all.length - chapters.length - volumes };
+  return { chapters, empty: all.length - chapters.length - volumes };
 }
 
 // 分成一卷一卷的小說：每一卷從「卷數 × 1000 + 1」開始排，之後不管先匯入哪一卷，順序都正確
@@ -131,18 +136,20 @@ export function volumePlace({ no, title }) {
 const normalizeTitle = (title) => title.normalize("NFKC").replace(/[\s\p{P}\p{S}]/gu, "").toLowerCase();
 
 // 決定每一話在那一卷的位置，寫在 chapter.place。saved 是要存進的小說已經有的章節 [{no, title}]：
-// 標題相同的放在同一個位置，標題不同的不會疊在一起
+// 標題相同的放在同一個位置，標題不同的不會疊在一起。同一個檔案裡標題相同的（例如兩篇「幕間」）是不同的內容
 export function placeVolumes(chapters, saved = []) {
-  const titles = new Map(saved.flatMap((chapter) => (volumePlace(chapter) ? [[chapter.no, normalizeTitle(chapter.title)]] : [])));
+  const titles = new Map(saved.flatMap((chapter) => (volumePlace(chapter) ? [[chapter.no, { title: normalizeTitle(chapter.title), parts: new Set() }]] : [])));
   const counts = new Map();
   for (const chapter of chapters) {
     if (!chapter.volume) continue;
     const title = normalizeTitle(chapter.title);
     const first = chapter.volume * VOLUME_SIZE + 1;
-    const same = [...titles].find(([no, other]) => other === title && Math.floor(no / VOLUME_SIZE) === chapter.volume);
+    const fits = (other) => other.title === title && !other.parts.has(chapter.part);
+    const same = [...titles].find(([no, other]) => fits(other) && Math.floor(no / VOLUME_SIZE) === chapter.volume);
     let no = same?.[0] ?? first + (counts.get(chapter.volume) ?? 0);
-    while (titles.has(no) && titles.get(no) !== title) no += 1;
-    titles.set(no, title);
+    while (titles.has(no) && !fits(titles.get(no))) no += 1;
+    if (!titles.has(no)) titles.set(no, { title, parts: new Set() });
+    titles.get(no).parts.add(chapter.part);
     counts.set(chapter.volume, no - first + 1);
     chapter.place = no;
   }
@@ -224,7 +231,8 @@ const isPreface = (text) => {
 };
 
 // 切開一份內容，回傳 {chapters, before, empty, ads, isSingle}
-function parseSource({ name, text: source, originals }) {
+function parseSource({ name, title = "", text: source, chapters: listed, originals }) {
+  if (listed?.length) return parseListed({ name, title, listed, source });
   const exported = source.replace(/\r\n?/g, "\n").match(/^# (.+)\n([\s\S]*?)\n---\n([\s\S]*)$/);
   if (exported) {
     const original = exported[2].match(/^- 原文標題：(.*)$/m)?.[1] ?? "";
@@ -245,14 +253,38 @@ function parseSource({ name, text: source, originals }) {
     before = "";
   }
   const [first] = chapters;
-  const [content, file] = [describeText(text), describeName(name)];
-  const restarts = first?.number === 1 || (!isSingle && first.number === null);
-  const volume = chapters.some((chapter) => chapter.volume) ? null : content.volume ?? (isSingle ? !first?.number && file.volume : restarts && file.volume);
-  if (volume) for (const chapter of chapters) addVolume(chapter, volume);
+  addKnownVolume(chapters, [describeText(text).volume, describeName(title).volume], describeName(name).volume);
   if (isSingle && first && !first.title) {
     first.title = isReadableName(name) ? name : text.split("\n")[Math.max(firstLine(text.split("\n")), 0)].trim().slice(0, 20);
   }
   return { chapters: chapters.map(withOriginal), before, empty: split.empty, ads, isSingle };
+}
+
+// 電子書檔已經分好章節
+function parseListed({ name, title, listed, source }) {
+  const ads = [];
+  const all = listed.map((item) => {
+    const lines = item.text.split(/\r\n?|\n/);
+    ads.push(...lines.filter(isAd));
+    const heading = readHeading(item.title);
+    // 內文開頭通常會再寫一次標題
+    const start = lines.findIndex((line) => line.trim());
+    if (start >= 0 && normalizeTitle(lines[start]) === normalizeTitle(item.title)) lines.splice(start, 1);
+    const name = cleanTitle(item.title) || lines.find((line) => !isNoise(line))?.trim().slice(0, 20) || "";
+    return { ...(heading ?? { number: headingNumber(name), title: name }), text: lines.filter((line) => !isAd(line)).join("\n").trim() };
+  });
+  const { chapters, empty } = joinVolumes(all.filter((chapter) => chapter.title));
+  addKnownVolume(chapters, [describeName(title).volume], describeName(name).volume);
+  return { chapters: chapters.map((chapter) => ({ ...chapter, original: "" })), before: source, empty, ads, isSingle: chapters.length < 2 };
+}
+
+// 標題沒有寫是哪一卷時，用內容或書名寫的卷數；檔名只在話數從頭開始算時才用
+function addKnownVolume(chapters, known, fromName) {
+  const [first] = chapters;
+  if (!first || chapters.some((chapter) => chapter.volume)) return;
+  const isUnnumbered = chapters.length < 2 ? !first.number : first.number === 1 || first.number === null;
+  const volume = known.find(Boolean) ?? (isUnnumbered ? fromName : null);
+  if (volume) for (const chapter of chapters) addVolume(chapter, volume);
 }
 
 function addVolume(chapter, volume) {
@@ -279,7 +311,7 @@ export function parseChapters(sources, page = null) {
   // 每一份的內容都寫了卷數或話數時，照內容排，檔名只用來排沒寫的
   const keyOf = ({ chapters: [{ volume, number }] }) => (volume ?? 0) * 1e6 + (number ?? 0);
   if (parts.every(({ chapters: [first] }) => first.volume || first.number !== null)) parts.sort((a, b) => keyOf(a) - keyOf(b));
-  const chapters = parts.flatMap((part) => part.chapters);
+  const chapters = parts.flatMap((part, i) => part.chapters.map((chapter) => Object.assign(chapter, { part: i })));
 
   if (isContinuous(chapters)) for (const chapter of chapters) delete chapter.volume;
   // 每個檔案一話時，標題的「第 1 話」前面可能還有序章，這時檔名的編號比較完整。順序和內容不同的檔名不採用

@@ -18,9 +18,14 @@ function missing(numbers) {
 
 // 每一話是 {id, title, original, number, page, size, model, …}，id 相同的視為同一份，更新清單時會保留使用者改過的內容。
 // 同一話有好幾份時只佔一列，最新的（排在最後的）是主要版本，可以在話數下面改選
-export function createBatch({ onSave, onDiscard }) {
+// target 是選擇小說的欄位，放在表格上方
+export function createBatch({ onSave, onDiscard, target: chooser = null }) {
   const node = document.getElementById("batch-template").content.firstElementChild.cloneNode(true);
   const $ = (name) => node.querySelector(`[data-id="${name}"]`);
+  if (chooser) {
+    $("target").append(chooser);
+    $("target").hidden = false;
+  }
   let rows = [];
   let groups = [];
   // ncode 是空字串時，代表小說沒有原網站的網址，話數只依標題決定
@@ -126,6 +131,9 @@ export function createBatch({ onSave, onDiscard }) {
     }
     const saving = groups.filter(willSave);
     const gaps = missing(groups.filter(({ main }) => main.check.checked && isValid(numberOf(main)) && !volumePlace({ no: numberOf(main), title: main.title.value })).map(({ main }) => numberOf(main)));
+    const checked = groups.filter(({ main }) => main.check.checked).length;
+    $("all").checked = groups.length > 0 && checked === groups.length;
+    $("all").indeterminate = checked > 0 && checked < groups.length;
     const repeated = groups.filter(({ all }) => all.length > 1).length;
     $("summary").replaceChildren(
       t("找到 {0} 話，會存入 {1} 話。", groups.length, saving.length),
@@ -160,9 +168,8 @@ export function createBatch({ onSave, onDiscard }) {
   })));
 
   $("existing").onchange = update;
-  $("all").onclick = () => {
-    const all = groups.every(({ main }) => main.check.checked);
-    for (const row of rows) row.check.checked = !all;
+  $("all").onchange = () => {
+    for (const row of rows) row.check.checked = $("all").checked;
     update();
   };
   $("renumber").onclick = () => {

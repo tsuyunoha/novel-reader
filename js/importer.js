@@ -13,6 +13,8 @@ const REASONS = {
 
 let groups = [];
 
+const allText = ({ text, chapters }) => [text, ...chapters.map((chapter) => chapter.text)].join("\n");
+
 // 屬於同一部的檔案放在一起；都看不出來的也先放在一起，可以再分開
 function groupSources(sources, found) {
   const byBook = new Map();
@@ -27,11 +29,11 @@ function groupSources(sources, found) {
 }
 
 export async function openImport(texts, hooks) {
-  const sources = texts.map(({ name, text }) => {
-    const { id, title } = describeText(text);
-    return { name, text, id, title, fileTitle: describeName(name).title };
+  const sources = texts.map(({ name, title: written, chapters, before }) => {
+    const { id, title } = describeText(before);
+    return { name, chapters, text: before, id, title: describeName(written).title || title, written, fileTitle: describeName(name).title };
   });
-  const found = await api.identifyBooks(sources);
+  const found = await api.identifyBooks(sources.map((source) => ({ ...source, text: allText(source) })));
   for (const group of groups) group.node.remove();
   groups = groupSources(sources, found).map((group) => createGroup(group, hooks));
   $("import-groups").replaceChildren(...groups.map((group) => group.node));
@@ -50,24 +52,33 @@ function showAll() {
 
 function createGroup({ book, reason, title, sources }, hooks) {
   const select = element("select", { ariaLabel: t("存進哪一部小說") });
-  const name = element("input", { value: title, placeholder: t("書名"), ariaLabel: t("書名") });
+  const name = element("input", { value: title, placeholder: t("輸入新小說的書名"), ariaLabel: t("書名") });
+  const back = element("button", { type: "button", textContent: t("改選書庫裡的") });
   const why = element("p", { className: "hint", textContent: book ? t(REASONS[reason]) : t("書庫裡沒有找到這一部，請選擇小說或填寫書名。") });
   const files = element("details", { className: "import-files" },
     element("summary", { textContent: t("{0} 個檔案", sources.length) }),
-    element("ul", {}, ...sources.map((source) => element("li", { textContent: `${source.name}：${source.text.trim().replace(/\s+/g, " ").slice(0, 60)}…` }))));
+    element("ul", {}, ...sources.map((source) => element("li", { textContent: `${source.name}：${allText(source).trim().slice(0, 200).replace(/\s+/g, " ").slice(0, 60)}…` }))));
   const split = element("button", { type: "button", textContent: t("這些不是同一部，分開處理"), hidden: sources.length < 2 });
-  const { chapters, notes } = parseChapters(sources);
+  const { chapters, notes } = parseChapters(sources.map((source) => ({ ...source, title: source.written })));
   const group = { chapters };
-  const batch = createBatch({ onSave: hooks.guard((chosen) => save(group, chosen, hooks)) });
+  const chooser = element("div", { className: "import-target" }, element("strong", { textContent: t("存進哪一部小說") }), select, name, back, why);
+  const batch = createBatch({ onSave: hooks.guard((chosen) => save(group, chosen, hooks)), target: chooser });
   group.getChapters = batch.getChapters;
 
+  // 選了「新增小說」時，選單原地換成書名欄位
   const fill = () => {
-    const chosen = group.isFilled ? select.value : book;
-    select.replaceChildren(element("option", { value: "new", textContent: t("新增小說…") }),
-      ...hooks.books().map(({ id, title: text }) => element("option", { value: id, textContent: text })));
-    select.value = hooks.books().some(({ id }) => id === chosen) ? chosen : "new";
+    const chosen = group.isFilled ? select.value : book || "new";
+    const books = hooks.books();
+    select.replaceChildren(
+      element("option", { value: "", textContent: t("請選擇小說"), disabled: true, hidden: true }),
+      element("option", { value: "new", textContent: t("新增小說…") }),
+      ...books.map(({ id, title: text }) => element("option", { value: id, textContent: text })));
+    select.value = !chosen || books.some(({ id }) => id === chosen) ? chosen : "new";
     group.isFilled = true;
-    name.hidden = select.value !== "new";
+    const isNew = select.value === "new";
+    select.hidden = isNew;
+    name.hidden = !isNew;
+    back.hidden = !isNew || !books.length;
   };
   group.update = async () => {
     fill();
@@ -80,13 +91,23 @@ function createGroup({ book, reason, title, sources }, hooks) {
     return { book: same?.id ?? "", book_title: name.value };
   };
   group.askTitle = () => {
-    if (select.value !== "new" || name.value.trim()) return false;
+    if (!select.value) {
+      select.focus();
+      return t("請選擇小說");
+    }
+    if (select.value !== "new" || name.value.trim()) return "";
     name.focus();
-    return true;
+    return t("請填寫新小說的書名。");
   };
   select.onchange = hooks.guard(async () => {
     why.hidden = true;
     await group.update();
+    if (select.value === "new") name.focus();
+  });
+  back.onclick = hooks.guard(async () => {
+    select.value = "";
+    await group.update();
+    select.focus();
   });
   split.onclick = hooks.guard(async () => {
     const parts = sources.map((source) => createGroup({ book, reason, title: source.title || source.fileTitle, sources: [source] }, hooks));
@@ -95,13 +116,14 @@ function createGroup({ book, reason, title, sources }, hooks) {
     await Promise.all(parts.map((part) => part.update()));
     showAll();
   });
-  group.node = element("section", { className: "card import-group" }, element("label", {}, t("存進哪一部小說"), select), name, why, files, split, batch.node);
+  group.node = element("section", { className: "card import-group" }, element("div", { className: "import-head" }, files, split), batch.node);
   if (!chapters.length) group.node.append(element("p", { className: "problem", textContent: t("貼上的內容或檔案裡沒有找到內文。") }));
   return group;
 }
 
 async function store(group, chapters, hooks) {
-  if (group.askTitle()) throw new Error(t("請填寫新小說的書名。"));
+  const problem = group.askTitle();
+  if (problem) throw new Error(problem);
   const saved = await hooks.save({ ...group.target(), chapters });
   groups.splice(groups.indexOf(group), 1);
   group.node.remove();

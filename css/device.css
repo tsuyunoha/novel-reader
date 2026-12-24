@@ -95,7 +95,11 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
   #toast { width: max-content; max-width: 90vw; }
 
   /* 表格改成一筆一塊，不用左右捲動 */
-  :is(#view-glossary, #view-numbers, .batch) thead { display: none; }
+  :is(#view-glossary, #view-numbers) thead { display: none; }
+  .batch :is(table, tbody) { display: block; }
+  .batch thead { display: block; position: sticky; top: 0; z-index: 1; background: var(--side); }
+  .batch th:nth-child(n) { width: auto; min-width: 0; padding: 0; }
+  .batch th:nth-child(n + 4) { display: none; }
   :is(#view-glossary, #view-numbers, .batch) tr { display: grid; gap: .3rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
   :is(#view-glossary, #view-numbers, .batch) td:nth-child(n) { width: auto; min-width: 0; padding: 0; }
   #view-glossary tr { grid-template-columns: 1fr 1fr auto; }

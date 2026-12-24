@@ -46,4 +46,4 @@ js/backend/       書庫、翻譯、同步、匯出匯入
 js/lang/          介面語言（日、韓、英）
 ```
 
-沒有伺服器，也不需要安裝套件。QR 碼和壓縮用的函式庫在 `js/vendor/`。字型採用 SIL OFL 授權，見 `fonts/OFL.txt`。
+沒有伺服器，也不需要安裝套件。QR 碼、壓縮和 mobi 用的函式庫在 `js/vendor/`。字型採用 SIL OFL 授權，見 `fonts/OFL.txt`。

@@ -2,9 +2,9 @@
 //
 // 備份檔是 zip，裡面和 Windows 版的資料夾相同：書庫/、待存入/、字型/，另外有 閱讀設定.json。不含 API 金鑰。
 // 還原時不會覆蓋任何譯文：同一話內容不同時，較新的當主要版本，另一份留成舊版本。
-import { decodeText } from "../decode.js";
-import { strFromU8, strToU8, unzipSync, zipSync } from "../vendor/fflate.js";
+import { strFromU8, strToU8, zipSync } from "../vendor/fflate.js";
 import * as drafts from "./drafts.js";
+import { readBooks, unzip } from "./ebooks.js";
 import { UserError } from "./errors.js";
 import * as fonts from "./fonts.js";
 import * as library from "./library.js";
@@ -61,63 +61,42 @@ export async function status() {
 
 // 還原
 
-// Windows 重新壓縮的檔案可能用 Big5 記錄檔名，這時 fflate 會把每個位元組當成一個字
-function fixName(name) {
-  if (!/[\x80-\xff]/.test(name) || /[^\x00-\xff]/.test(name)) return name;
-  const bytes = Uint8Array.from(name, (char) => char.charCodeAt(0));
-  for (const encoding of ["utf-8", "big5", "gb18030"]) {
-    try {
-      return new TextDecoder(encoding, { fatal: true }).decode(bytes);
-    } catch { /* 換下一種編碼 */ }
-  }
-  return name;
-}
-
-const isUsed = (path) => /\.(md|json|ttf|otf|woff2?)$/i.test(path);
-// 可能是小說文字的檔案。檔名是亂碼時副檔名也可能不見，所以只排除確定不是文字的
-const isText = (path) => !/\/$|(?:^|\/)(?:\.|__MACOSX|mimetype$)|\.(?:json|ttf|otf|woff2?|jpe?g|png|gif|webp|bmp|svg|pdf|epub|mobi|azw3?|docx?|x?html?|css|js|opf|ncx|xml|exe|rar|7z|mp3|mp4|url|lnk)$/i.test(path);
-const isZip = (bytes) => bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 3 && bytes[3] === 4;
-
-function unzip(content) {
-  try {
-    const files = unzipSync(content, { filter: ({ name }) => isUsed(name) || isText(name) });
-    return Object.entries(files).map(([name, bytes]) => [fixName(name).replaceAll("\\", "/"), bytes]);
-  } catch {
-    throw new UserError("這不是可以匯入的 zip 檔。");
-  }
-}
-
 const readText = (bytes) => strFromU8(bytes).replace(/^\ufeff/, "").replace(/\r\n/g, "\n");
 
-// sources 是使用者選的檔案：zip 檔、txt 或 md 檔，或整個資料夾裡的檔案。檔案的種類看內容決定，不看檔名。
-// 回傳 {books: 匯入了哪些小說, preferences: 閱讀設定（沒有時是 null）, texts: 還要確認的小說文本 [{name, text}], skipped: 讀不出文字的檔案}
+const isInfo = ([path]) => path.split("/").at(-1) === library.INFO;
+
+// sources 是使用者選的檔案：之前匯出的 zip、各種電子書檔，或整個資料夾裡的檔案。檔案的種類看內容決定，不看檔名。
+// 回傳 {books: 匯入了哪些小說, preferences: 閱讀設定（沒有時是 null）, texts: 還要確認的小說, skipped: 讀不出小說的檔案, locked: 有防拷保護的說明}
 export async function restore(sources) {
-  // 一個 zip 或一次選的其他檔案是一包，有「小說資訊.md」的才是這個 App 匯出的書庫
-  const loose = [];
-  const packs = [loose];
-  const skipped = [];
+  const loose = []; // 直接選的檔案，或資料夾裡的檔案
+  const files = []; // 這個 App 匯出的書庫。有「小說資訊.md」的才是
   for (const file of sources) {
     const path = file.webkitRelativePath || file.name;
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (isZip(bytes) && !file.webkitRelativePath) {
-      const inside = unzip(bytes);
-      if (inside.some(([name]) => isUsed(name) || isText(name))) packs.push(inside);
-      else skipped.push(file.name);
-    } else if (isUsed(path) || isText(path)) loose.push([path, bytes]);
-    else if (!file.webkitRelativePath) skipped.push(file.name);
+    const inside = file.webkitRelativePath ? null : unzip(bytes);
+    if (inside?.some(isInfo)) files.push(...inside);
+    else loose.push([path, bytes]);
   }
-  const isLibrary = (pack) => pack.some(([path]) => path.split("/").at(-1) === library.INFO);
-  const files = packs.filter(isLibrary).flat();
+  const isLibrary = loose.some(isInfo);
+  if (isLibrary) files.push(...loose);
+
   const texts = [];
-  for (const [path, bytes] of packs.flatMap((pack) => (isLibrary(pack) ? pack.filter(([name]) => /\.txt$/i.test(name)) : pack))) {
-    if (!isText(path) || !bytes.length) continue;
-    const text = decodeText(bytes);
-    if (text?.trim()) texts.push({ name: path.split("/").at(-1).replace(/\.(?:txt|md|text)$/i, ""), text });
-    else skipped.push(path.split("/").at(-1));
+  const skipped = [];
+  const locked = [];
+  for (const [path, bytes] of loose) {
+    if (isLibrary && /\.(?:md|json|ttf|otf|woff2?)$/i.test(path)) continue;
+    try {
+      const found = await readBooks(path, bytes);
+      texts.push(...found);
+      if (!found.length) skipped.push(path.split("/").at(-1));
+    } catch (error) {
+      if (error instanceof UserError) locked.push(error.message);
+      else skipped.push(path.split("/").at(-1)); // 檔案損壞
+    }
   }
   // 依檔案所在的位置分類，不管外面多包了幾層資料夾
-  const books = files.filter(([path]) => path.split("/").at(-1) === library.INFO).map(([path]) => path.slice(0, -library.INFO.length));
-  if (!books.length && !texts.length) throw new UserError("這些檔案裡沒有找到小說。可以選 txt、md 檔，或之前匯出的 zip 檔。");
+  const books = files.filter(isInfo).map(([path]) => path.slice(0, -library.INFO.length));
+  if (!books.length && !texts.length) throw new UserError(locked[0] ?? "這些檔案裡沒有找到小說。可以選 txt、epub、umd、jar、mobi、azw3、docx，或之前匯出的 zip 檔。rar、7z 請先解壓縮。");
   const inside = (folder) => new Map(files.filter(([path]) => path.startsWith(folder) && path.endsWith(".md")).map(([path, bytes]) => [path.slice(folder.length), readText(bytes)]));
   const named = (folder) => files.flatMap(([path, bytes]) => (path.split("/").at(-2) === folder ? [[path.split("/").at(-1), bytes]] : []));
 
@@ -131,5 +110,5 @@ export async function restore(sources) {
     await fonts.saveFont(name, bytes.slice().buffer).catch((error) => { if (!(error instanceof UserError)) throw error; });
   }
   const preferences = files.find(([path]) => path.split("/").at(-1) === PREFERENCES);
-  return { books: imported, preferences: preferences ? JSON.parse(readText(preferences[1])) : null, texts, skipped };
+  return { books: imported, preferences: preferences ? JSON.parse(readText(preferences[1])) : null, texts, skipped, locked };
 }

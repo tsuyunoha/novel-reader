@@ -169,8 +169,12 @@ input[type="checkbox"] { width: 1.1rem; height: 1.1rem; accent-color: var(--acce
 
 /* 批次貼上的清單 */
 .batch { margin-top: 2rem; }
-.import-group > :is(label, input, .hint, .import-files, button) { margin-block: 0 .75rem; }
-.import-group .batch { margin-top: 1rem; }
+.import-group .batch { margin-top: .75rem; }
+.import-head { display: flex; flex-wrap: wrap; align-items: start; gap: .5rem 1rem; }
+.import-files { flex: 1 1 12rem; min-width: 0; margin: 0; }
+.import-target { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-top: 1rem; }
+.import-target > :is(select, input) { flex: 1 1 14rem; width: auto; min-width: 0; margin: 0; }
+.import-target .hint { flex-basis: 100%; margin: 0; }
 .import-files li { overflow-wrap: anywhere; }
 #view-import .card > ul { margin-bottom: 1.25rem; }
 #import-result { scroll-margin-top: 4.5rem; }

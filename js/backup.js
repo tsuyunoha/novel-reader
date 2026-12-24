@@ -1,5 +1,5 @@
 // 匯出全部、匯入、匯出或刪除一部小說，以及太久沒匯出的提醒
-import { t } from "./i18n.js";
+import { t, translateMessage } from "./i18n.js";
 import { api } from "./api.js";
 import { $ } from "./dom.js";
 import { saveFile } from "./files.js";
@@ -47,13 +47,14 @@ export function startBackup({ guard, toast, onRestored }) {
     event.target.value = "";
     if (!files.length) return;
     toast(t("正在匯入…"));
-    const { books, preferences, texts, skipped } = await api.restore(files);
+    const { books, preferences, texts, skipped, locked } = await api.restore(files);
     if (preferences) {
       adoptSettings(preferences.reading);
       adoptPlace(preferences.place);
     }
     await onRestored(books, texts);
-    if (skipped.length) toast(t("有 {0} 個檔案不是小說文字，沒有匯入：{1}", skipped.length, skipped.slice(0, 3).join("、")));
+    if (locked.length) toast(translateMessage(locked[0]));
+    else if (skipped.length) toast(t("有 {0} 個檔案讀不出小說，沒有匯入：{1}", skipped.length, skipped.slice(0, 3).join("、")));
   });
   // 瀏覽器的選檔視窗一次只能選檔案或只能選資料夾，所以電腦上先問是哪一種。手機不能選資料夾
   const choose = (input) => () => {

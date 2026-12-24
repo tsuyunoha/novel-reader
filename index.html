@@ -283,7 +283,7 @@
       <h2>匯入小說</h2>
       <p>可以一次選很多個檔案：</p>
       <ul>
-        <li><strong>現成的小說文本（txt、md）：</strong>會依內文判斷是哪一部、第幾卷，檔名是亂碼也沒關係。存入前可以先檢查。</li>
+        <li><strong>現成的小說（txt、epub、umd、jar、mobi、azw3、docx 等）：</strong>會依內文判斷是哪一部、第幾卷，檔名是亂碼也沒關係。存入前可以先檢查。</li>
         <li><strong>之前匯出的檔案（zip）：</strong>直接加進書庫，原本的譯文都會留著。</li>
       </ul>
       <button class="primary for-touch" id="restore">選擇檔案（可多選）</button>
@@ -452,7 +452,7 @@
 <dialog id="restore-dialog" aria-labelledby="restore-title">
   <h2 id="restore-title">要匯入哪一種？</h2>
   <div class="export-types">
-    <button class="primary" id="restore-zip">檔案（txt、md、zip，可多選）</button>
+    <button class="primary" id="restore-zip">檔案（可多選）</button>
     <button id="restore-folder">資料夾</button>
   </div>
   <p class="hint">按住 Ctrl 可以一次選很多個檔案。要匯入整個資料夾，或舊 Windows 版的「書庫」，請選資料夾。</p>
@@ -493,6 +493,7 @@
   <div class="batch">
     <h2 data-id="summary"></h2>
     <ul data-id="notes" class="hint"></ul>
+    <div data-id="target" hidden></div>
     <details data-id="guess" class="guess" hidden>
       <summary>話數已自動排好，可以直接存入。想和原網站完全一致？（可略過）</summary>
       <p>原網站可能穿插番外或短篇，所以話數可能和標題差幾話，不影響閱讀順序。打開下面的目錄頁，全選、複製，再回到這裡貼上，就會自動對照。之後翻譯原網站的章節時，也會自動更正。</p>
@@ -500,7 +501,6 @@
     </details>
     <p data-id="problem" class="problem" role="status"></p>
     <div class="controls">
-      <button data-id="all" type="button">全選／全不選</button>
       <span data-id="order">從第 <input data-id="start" type="number" min="1" aria-label="起始話數"> 話開始 <button data-id="renumber" type="button">依順序重新編號</button></span>
       <label data-id="existing-row">已存在的話
         <select data-id="existing"><option value="add">存成新版本，舊的保留</option><option value="skip">略過</option></select>
@@ -508,7 +508,7 @@
     </div>
     <div class="batch-list">
       <table>
-        <thead><tr><th></th><th>話數</th><th>標題</th><th>字數</th><th>狀態</th></tr></thead>
+        <thead><tr><th><input type="checkbox" data-id="all" aria-label="全選／全不選" title="全選／全不選"></th><th>話數</th><th>標題</th><th>字數</th><th>狀態</th></tr></thead>
         <tbody data-id="rows"></tbody>
       </table>
     </div>
