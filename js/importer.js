@@ -1,4 +1,4 @@
-// 匯入檔案前的確認畫面。之前匯出的書庫列出有哪些小說；其他檔案判斷是哪一部小說，一部一張清單
+// 匯入檔案前的確認畫面。之前匯出的書庫列出有哪些小說；其他檔案預設全部存成同一部，也可以依小說分開，一部一張清單
 import { api } from "./api.js";
 import { createBatch } from "./batch.js";
 import { adoptPreferences } from "./backup.js";
@@ -19,7 +19,7 @@ let done = null; // 這次已經存入的：{place: 第一個存入的地方, ch
 
 const allText = ({ text, chapters }) => [text, ...chapters.map((chapter) => chapter.text)].join("\n");
 
-// 屬於同一部的檔案放在一起；都看不出來的也先放在一起，可以再分開
+// 判斷屬於同一部的檔案放在一起；都看不出來的也先放在一起
 function groupSources(sources, found) {
   const byBook = new Map();
   sources.forEach((source, i) => {
@@ -32,15 +32,30 @@ function groupSources(sources, found) {
   return [...byBook.values()];
 }
 
+// 這次匯入的全部檔案存成同一部。parts 是依小說分開的結果，使用者需要時才用
+function joinGroups(parts) {
+  if (parts.length < 2) return parts;
+  const sources = parts.flatMap((part) => part.sources.map((source) => ({ ...source, work: part.title || source.title || source.fileTitle })))
+    .sort((a, b) => a.index - b.index);
+  const [first] = [...parts].sort((a, b) => b.sources.length - a.sources.length);
+  const isMost = first.sources.length * 2 > sources.length;
+  const froms = new Set(sources.map(({ from }) => from));
+  const from = froms.size === 1 ? describeName([...froms][0]).title : "";
+  return [{ book: isMost ? first.book : "", reason: first.reason, title: from || (isMost ? first.title : ""), sources, parts }];
+}
+
 export async function openImport({ packs, texts }, hooks) {
-  const sources = texts.map(({ name, title: written, chapters, before, pictures }) => {
+  const sources = texts.map(({ name, title: written, chapters, before, pictures, from }) => {
     const { id, title } = describeText(before);
-    return { name, chapters, pictures, text: before, id, title: describeName(written).title || title, written, fileTitle: describeName(name).title };
+    return { name, from, chapters, pictures, text: before, id, title: describeName(written).title || title, written, fileTitle: describeName(name).title };
   });
+  // 檔案選取的順序不一定照名稱，短篇和分章的檔案照名稱排才容易找
+  sources.sort((a, b) => a.name.localeCompare(b.name, "zh-Hant", { numeric: true }));
+  sources.forEach((source, index) => { source.index = index; });
   const found = await api.identifyBooks(sources.map((source) => ({ ...source, pictures: undefined, text: allText(source) })));
   done = { place: null, chapters: 0, books: 0 };
   for (const group of groups) group.node.remove();
-  groups = [...packs.map((pack) => createPack(pack, hooks)), ...groupSources(sources, found).map((group) => createGroup(group, hooks))];
+  groups = [...packs.map((pack) => createPack(pack, hooks)), ...joinGroups(groupSources(sources, found)).map((group) => createGroup(group, hooks))];
   $("import-groups").replaceChildren(...groups.map((group) => group.node));
   $("import-all").onclick = hooks.guard(() => saveAll(hooks));
   await Promise.all(groups.map((group) => group.update()));
@@ -99,16 +114,18 @@ function createPack({ id, name, books, hasExtras }, hooks) {
   return group;
 }
 
-function createGroup({ book, reason, title, sources }, hooks) {
+function createGroup({ book, reason, title, sources, parts }, hooks) {
   const select = element("select", { ariaLabel: t("存進哪一部小說") });
   const name = element("input", { value: title, placeholder: t("輸入新小說的書名"), ariaLabel: t("書名") });
   const back = element("button", { type: "button", textContent: t("改選書庫裡的") });
-  const why = element("p", { className: "hint", textContent: book ? t(REASONS[reason]) : t("書庫裡沒有找到這一部，請選擇小說或填寫書名。") });
+  const why = element("p", { className: "hint", textContent: book ? t(REASONS[reason]) : parts ? t("全部的檔案會存進同一部小說，請填寫書名，或選擇書庫裡的小說。") : t("書庫裡沒有找到這一部，請選擇小說或填寫書名。") });
   const files = element("details", { className: "import-files" },
     element("summary", { textContent: t("{0} 個檔案", sources.length) }),
     element("ul", {}, ...sources.map((source) => element("li", { textContent: `${source.name}：${removePictures(allText(source)).trim().slice(0, 200).replace(/\s+/g, " ").slice(0, 60)}…` }))));
-  const split = element("button", { type: "button", textContent: t("這些不是同一部，分開處理"), hidden: sources.length < 2 });
+  const split = element("button", { type: "button", textContent: parts ? t("依小說分開成 {0} 部", parts.length) : t("這些不是同一部，分開處理"), hidden: sources.length < 2 });
   const { chapters, notes } = parseChapters(sources.map((source) => ({ ...source, title: source.written })));
+  // 都沒有寫話數時（例如短篇），接在那部小說已經有的後面
+  if (chapters.every((chapter) => chapter.number === null && !chapter.volume)) for (const chapter of chapters) chapter.isUnnumbered = true;
   const group = {};
   const chooser = element("div", { className: "import-target" }, element("strong", { textContent: t("存進哪一部小說") }), select, name, back, why);
   const batch = createBatch({ onSave: hooks.guard((chosen) => saveOne(group, chosen, hooks)), target: chooser });
@@ -168,10 +185,11 @@ function createGroup({ book, reason, title, sources }, hooks) {
     select.focus();
   });
   split.onclick = hooks.guard(async () => {
-    const parts = sources.map((source) => createGroup({ book, reason, title: source.title || source.fileTitle, sources: [source] }, hooks));
-    groups.splice(groups.indexOf(group), 1, ...parts);
-    group.node.replaceWith(...parts.map((part) => part.node));
-    await Promise.all(parts.map((part) => part.update()));
+    const separate = (parts ?? sources.map((source) => ({ book, reason, title: source.title || source.fileTitle, sources: [source] })))
+      .map((part) => createGroup(part, hooks));
+    groups.splice(groups.indexOf(group), 1, ...separate);
+    group.node.replaceWith(...separate.map((part) => part.node));
+    await Promise.all(separate.map((part) => part.update()));
     showAll();
   });
   group.node = element("section", { className: "card import-group" }, element("div", { className: "import-head" }, files, split), batch.node);

@@ -1,7 +1,7 @@
 // 存入書庫前的確認清單，「AI 翻譯」和「貼上譯文」共用
 import { t } from "./i18n.js";
 import { element } from "./dom.js";
-import { placeVolumes, volumePlace } from "./split.js";
+import { placeUnnumbered, placeVolumes, volumePlace } from "./split.js";
 import { matchToc, neededPages, pageLinks } from "./toc.js";
 
 const ORIGINS = { page: "已確認", toc: "已和目錄對照", manual: "自己填的", guess: "依標題推算" };
@@ -78,6 +78,7 @@ export function createBatch({ onSave, onDiscard, target: chooser = null }) {
     book = target;
     const chapters = rows.map((row) => row.chapter);
     placeVolumes(chapters, book.saved);
+    placeUnnumbered(chapters, book.saved, book.toc.episodes);
     const numbers = matchToc(chapters, book.toc);
     rows.forEach((row, i) => {
       row.no.value = numbers[i].no;

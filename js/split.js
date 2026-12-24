@@ -156,6 +156,23 @@ export function placeVolumes(chapters, saved = []) {
   }
 }
 
+// 沒有寫話數的，接在已經存過的後面，才不會和不同的內容疊在一起；標題相同的放在同一個位置。
+// 目錄 episodes 裡找得到標題的不用，之後會照目錄排
+export function placeUnnumbered(chapters, saved, episodes) {
+  const listed = new Set(Object.values(episodes).map(normalizeTitle));
+  const known = new Map(saved.map(({ no, title }) => [normalizeTitle(title), no]));
+  let last = Math.max(0, ...saved.map(({ no }) => no));
+  for (const chapter of chapters) {
+    if (!chapter.isUnnumbered) continue;
+    const title = normalizeTitle(chapter.title);
+    if (listed.has(title)) chapter.place = undefined;
+    else if (known.has(title)) {
+      chapter.place = known.get(title);
+      known.delete(title); // 同一次匯入又有相同的標題時，是不同的內容
+    } else chapter.place = last += 1;
+  }
+}
+
 // 網站的廣告、轉載資訊和裝飾符號，不能當成標題
 
 const SITE = /https?:\/\/|www\.|[a-z0-9-]+\.(?:com|net|org|cc|cn|tw|info|xyz|la|vip|top)(?![a-z])/i;
@@ -299,20 +316,47 @@ function isContinuous(chapters) {
   return new Set(numbered.map((chapter) => chapter.volume)).size > 1 && numbered.every((chapter, i) => !i || chapter.number > numbered[i - 1].number);
 }
 
+// 好幾部作品（例如很多篇短篇）要存在一起時，話數會重複或根本沒有寫，不能照話數排
+function isCollection(parts) {
+  const works = new Map();
+  const isRepeated = parts.some(({ work, chapters }) => chapters.some(({ volume, number }) => {
+    if (number === null) return false;
+    const key = `${volume ?? ""}/${number}`;
+    if (!works.has(key)) works.set(key, work);
+    return works.get(key) !== work;
+  }));
+  const unnumbered = parts.filter(({ chapters }) => chapters.every(({ volume, number }) => !volume && number === null));
+  return isRepeated || unnumbered.length * 2 >= parts.length;
+}
+
+// 照檔案的順序一篇一篇排，標題加上作品的名稱才分得出來
+function joinWorks(parts) {
+  for (const { work, chapters } of parts) {
+    for (const chapter of chapters) {
+      const isClear = !work || normalizeTitle(chapter.title).includes(normalizeTitle(work)) || (chapters.length === 1 && !readHeading(chapter.title));
+      if (!isClear) chapter.title = `${work} ${chapter.title}`;
+      chapter.number = null;
+      delete chapter.volume;
+    }
+  }
+}
+
 let lastId = 0;
 
 // 把 [{name, text, originals}] 切成一話一話，回傳 {chapters, notes}。一份內容可以是一話，也可以有很多話。
 // originals 是 Map(第幾行 → 日文標題)，用來和原網站的目錄對照。
-// page 是網頁寫明的 {no, title}，有的話整份內容就是那一話
+// page 是網頁寫明的 {no, title}，有的話整份內容就是那一話。
+// 不同作品的內容要存在一起時，每一份的 work 是作品的名稱
 export function parseChapters(sources, page = null) {
   const finish = (chapters) => chapters.map((chapter) => ({ original: "", ...chapter, id: lastId += 1, size: removePictures(chapter.text).replace(/\s/g, "").length, pictures: listPictures(chapter.text).length }));
   if (page) return { chapters: finish(sources.map(({ text }) => ({ number: null, page: page.no, title: page.title, text }))), notes: [] };
 
-  const parts = sources.map((source) => ({ name: source.name, ...parseSource(source) })).filter((part) => part.chapters.length);
+  const parts = sources.map((source, index) => ({ index, name: source.name, work: source.work, ...parseSource(source) })).filter((part) => part.chapters.length);
+  const hasWorks = new Set(parts.map(({ work }) => work)).size > 1;
   // 每一份的內容都寫了卷數或話數時，照內容排，檔名只用來排沒寫的
   const keyOf = ({ chapters: [{ volume, number }] }) => (volume ?? 0) * 1e6 + (number ?? 0);
   if (parts.every(({ chapters: [first] }) => first.volume || first.number !== null)) parts.sort((a, b) => keyOf(a) - keyOf(b));
-  const chapters = parts.flatMap((part, i) => part.chapters.map((chapter) => Object.assign(chapter, { part: i })));
+  let chapters = parts.flatMap((part, i) => part.chapters.map((chapter) => Object.assign(chapter, { part: i })));
 
   if (isContinuous(chapters)) for (const chapter of chapters) delete chapter.volume;
   // 每個檔案一話時，標題的「第 1 話」前面可能還有序章，這時檔名的編號比較完整。順序和內容不同的檔名不採用
@@ -321,6 +365,11 @@ export function parseChapters(sources, page = null) {
   const isOrdered = known.every(({ number }, i) => !i || number > known[i - 1].number) && !(parts.length === 1 && known.length);
   if (parts.every((part) => part.isSingle) && !chapters.some((chapter) => chapter.volume) && isOrdered && new Set(numbers).size === parts.length && !numbers.includes(0)) {
     parts.forEach((part, i) => { part.chapters[0].number = numbers[i]; });
+  }
+  if (hasWorks && isCollection(parts)) {
+    parts.sort((a, b) => a.index - b.index);
+    joinWorks(parts);
+    chapters = parts.flatMap((part) => part.chapters);
   }
 
   const notes = [];

@@ -112,7 +112,9 @@ export async function openFiles(sources) {
     if (isLibrary && /\.(?:md|json|ttf|otf|woff2?|jpe?g|png|gif|webp|bmp)$/i.test(path)) continue;
     try {
       const found = await readBooks(path, bytes);
-      texts.push(...found);
+      // 放在哪個資料夾或壓縮檔裡，可以當成書名
+      const from = path.includes("/") ? path.split("/")[0] : found.length > 1 ? path.replace(/\.\w+$/, "") : "";
+      texts.push(...found.map((book) => ({ ...book, from })));
       if (!found.length) skipped.push(nameOf(path));
     } catch (error) {
       if (error instanceof UserError) locked.push(error.message);

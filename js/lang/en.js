@@ -489,7 +489,6 @@ export default {
   "{0} 個檔案": "Files: {0}",
   "這些不是同一部，分開處理": "These are different novels. Separate them",
   "請確認要存進哪一部小說，再按「存入」。": "Check which novel to save to, then press Save.",
-  "<strong>現成的小說（txt、epub、umd、jar、mobi、azw3、docx 等）：</strong>會依內文判斷是哪一部、第幾卷，檔名是亂碼也沒關係。存入前可以先檢查。": "<strong>Novel files (txt, epub, umd, jar, mobi, azw3, docx and more):</strong> the novel and volume are worked out from the text itself, so garbled file names are fine. You can check before saving.",
   "檔案（可多選）": "Files (one or more)",
   "這些檔案裡沒有找到小說。可以選 txt、epub、umd、jar、mobi、azw3、docx，或之前匯出的 zip 檔。rar、7z 請先解壓縮。": "No novels found in these files. Choose txt, epub, umd, jar, mobi, azw3 or docx files, or a zip file you exported earlier. Extract rar and 7z files first.",
   "有 {0} 個檔案讀不出小說，沒有匯入：{1}": "No novel could be read from {0} files, so they were not imported: {1}",
@@ -527,4 +526,7 @@ export default {
   "已拿掉來源網址。": "Source URL removed.",
   "請填寫書名。": "Please enter the title.",
   "《{0}》還沒有設定來源網址，所以依標題的順序排列。想和原網站一致時，請打開這部小說的目錄頁。": "“{0}” has no source URL, so chapters are sorted by title. To match the original site, open the novel's contents page.",
+  "<strong>現成的小說（txt、epub、umd、jar、mobi、azw3、docx 等）：</strong>一次選的檔案會存成同一部，只要填一次書名。裡面有好幾部時，也可以按一下依小說分開。檔名是亂碼也沒關係。": "<strong>Existing novels (txt, epub, umd, jar, mobi, azw3, docx and more):</strong> files chosen together are saved as one novel, so you enter the title only once. If they are several novels, one press separates them. Garbled file names are fine.",
+  "全部的檔案會存進同一部小說，請填寫書名，或選擇書庫裡的小說。": "All files will be saved as one novel. Enter a title, or choose a novel in your library.",
+  "依小說分開成 {0} 部": "Separate into {0} novels",
 };
