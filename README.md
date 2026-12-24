@@ -10,14 +10,19 @@ Windows、Mac、iPhone、Android 都能用，可以裝成 App，沒有網路時�
 
 | 裝置 | 做法 |
 | --- | --- |
-| iPhone | 用 Safari 打開網址，按分享，選「加入主畫面」 |
+| iPhone | 用 Safari 打開網址，按分享，選「加入主畫面」，打開「以網頁 App 開啟」 |
 | Android | 用 Chrome 打開網址，選單裡選「安裝應用程式」 |
 | Windows | 用 Edge 或 Chrome 打開網址，按網址列右邊的安裝圖示 |
 | Mac | 用 Chrome 安裝，或用 Safari 選「檔案 > 加入 Dock」 |
 
-## 備份
+## 同步與備份
 
-每台裝置有自己的書庫。在「備份與搬移」存成一個 zip，放到雲端硬碟，再到別的裝置還原。備份不含金鑰。
+小說存在每台裝置裡。在「同步與備份」可以：
+
+- **自動同步**：用你自己的 GitHub 私人專案（novel-library）當中繼，每台裝置的書庫和閱讀進度都相同。
+- **備份**：存成一個 zip，放到雲端硬碟，再到別的裝置還原。
+
+兩種都不含 AI 金鑰。兩台裝置改了同一話時，較新的當主要版本，另一份留成舊版本。
 
 ## 檔案結構
 
@@ -26,8 +31,8 @@ index.html        畫面
 sw.js             離線使用
 css/  fonts/  icons/
 js/               畫面的操作
-js/backend/       書庫、翻譯、備份
+js/backend/       書庫、翻譯、同步、備份
 js/lang/          介面語言（日、韓、英）
 ```
 
-沒有伺服器，也不需要安裝套件。字型採用 SIL OFL 授權，見 `fonts/OFL.txt`。
+沒有伺服器，也不需要安裝套件。QR 碼和壓縮用的函式庫在 `js/vendor/`。字型採用 SIL OFL 授權，見 `fonts/OFL.txt`。

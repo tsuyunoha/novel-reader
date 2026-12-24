@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- 只允許連到翻譯、查譯名和查書名的網站，金鑰和小說不會送到別的地方 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+<!-- 只允許連到翻譯、查譯名、查書名和同步的網站，金鑰和小說不會送到別的地方 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="theme-color" content="#fbf9f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="輕小說">
@@ -27,6 +27,7 @@
   <h2 id="preferences-title" hidden>設定</h2>
   <button id="toggle-preferences" aria-controls="preferences" aria-expanded="false" aria-label="設定：字型、大小、語言、主題" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L1.3 14.4V11l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.7a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg></button>
   <div id="books"></div>
+  <a class="button" id="sync-alert" href="#backup" hidden>同步沒有完成，按這裡查看</a>
   <a class="button" id="backup-reminder" href="#backup" hidden></a>
   <div id="preferences" hidden>
     <fieldset>
@@ -78,7 +79,8 @@
 </nav>
 <div id="where" aria-hidden="true"></div>
 <div id="toast" role="status"></div>
-<div id="update" hidden>有新版本。<button class="primary" id="update-button">更新</button></div>
+<div id="resume" class="notice" hidden><span id="resume-text"></span><button class="primary" id="resume-button">接著讀</button><button id="resume-close" aria-label="關閉">✕</button></div>
+<div id="update" class="notice" hidden>有新版本。<button class="primary" id="update-button">更新</button></div>
 <main>
   <div id="message" hidden>
     <div role="status">
@@ -96,7 +98,7 @@
     <div class="tabs">
       <a href="#add">AI 翻譯</a>
       <a href="#paste">貼上譯文</a>
-      <a href="#backup">備份與搬移</a>
+      <a href="#backup">同步與備份</a>
       <a href="#help">怎麼用</a>
     </div>
   </header>
@@ -111,6 +113,7 @@
         <h2>先加入主畫面</h2>
         <ol>
           <li>按瀏覽器的分享按鈕，選「加入主畫面」。</li>
+          <li>打開「以網頁 App 開啟」，再按「加入」。沒打開的話，之後會變成用瀏覽器開啟。</li>
           <li>之後都從主畫面的圖示打開。</li>
         </ol>
         <p>主畫面的 App 和瀏覽器的書庫是分開的，所以請先加入再開始使用。只在瀏覽器裡用的話，7 天沒打開，小說可能會被清掉。</p>
@@ -225,8 +228,36 @@
   </section>
 
   <section id="view-backup" hidden>
+    <h2>自動同步</h2>
+    <div id="sync-off">
+      <p>電腦和手機共用同一個書庫和閱讀進度。資料放在您自己 GitHub 帳號的私人專案，只有您看得到。AI 金鑰不會同步。</p>
+      <div class="for-touch">
+        <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機拍下畫面上的 QR 碼。</p>
+        <button class="primary" id="sync-scan">拍 QR 碼連接</button>
+        <input id="sync-photo" type="file" accept="image/*" capture="environment" hidden>
+      </div>
+      <details id="sync-setup">
+        <summary>第一次設定</summary>
+        <ol>
+          <li><a href="https://github.com/new?name=novel-library&amp;visibility=private" target="_blank" rel="noreferrer">建立私人專案</a>。確認是「Private」，再按最下面的「Create repository」。</li>
+          <li><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">產生鑰匙</a>。在「Repository access」選「Only select repositories」，選 novel-library，再按最下面的「Generate token」。</li>
+          <li>複製鑰匙，貼到這裡。</li>
+        </ol>
+        <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
+      </details>
+    </div>
+    <div id="sync-on" hidden>
+      <p id="sync-status" role="status"></p>
+      <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
+      <div id="sync-code" hidden>
+        <p>手機：從主畫面打開這個 App，到「同步與備份」按「拍 QR 碼連接」。</p>
+        <div id="sync-qr"></div>
+        <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台的「第一次設定」第 3 步。</p>
+        <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
+      </div>
+    </div>
     <h2>備份</h2>
-    <p>小說存在這台裝置裡。備份會把全部小說、譯名和閱讀進度存成一個檔案，請放到 iCloud、Google 雲端硬碟或別的裝置。</p>
+    <p>把全部小說、譯名和閱讀進度存成一個檔案，可以放到 iCloud、Google 雲端硬碟或別的裝置。</p>
     <p id="backup-status" class="hint"></p>
     <button class="primary" id="backup">備份全部小說</button>
     <h2>還原，或從別的裝置搬過來</h2>
@@ -297,7 +328,7 @@
     <details><summary>角色名字翻得不對，或前後不一樣？</summary><p>在書名下面的「名詞對照表」修改，按「儲存」後，可以一起更新已經翻好的章節。</p></details>
     <details><summary>「AI 設定」右邊的電池是什麼？</summary><p>估計今天還能免費翻譯幾次。用完後會改用較低階的模型，隔天會重新計算。</p></details>
     <details><summary>已經有別處翻好的譯文？</summary><p>到「貼上譯文」一次貼上，或選擇 txt、md 檔，會自動分成一話一話。</p></details>
-    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡，不會自動同步。到「備份與搬移」存成一個檔案，在另一台裝置用「選擇備份檔」讀取，會接著上次讀的地方。</p></details>
+    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「同步與備份」打開自動同步，每台裝置就會有相同的書庫和閱讀進度。也可以存成一個檔案，在另一台裝置用「選擇備份檔」讀取。</p></details>
     <details><summary>怎麼調整字型、大小和顏色？</summary><p>按左側右上角的齒輪，可以改字型、字體大小、每行字數和主題。</p><p class="for-keys">閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。</p></details>
     <details><summary>沒有網路時可以看嗎？</summary><p>可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。</p></details>
     <details><summary>出現錯誤怎麼辦？</summary><p>先照畫面上的說明試一次。還是不行時，按「複製錯誤內容」貼給幫忙的人看，裡面不會有您的金鑰。</p></details>

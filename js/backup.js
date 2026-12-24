@@ -1,14 +1,15 @@
-// 備份與搬移：全部備份、還原、匯出或刪除一部小說，以及太久沒備份的提醒
+// 備份：全部備份、還原、匯出或刪除一部小說，以及太久沒備份的提醒
 import { t } from "./i18n.js";
 import { api } from "./api.js";
 import { isTouch } from "./device.js";
 import { $, element } from "./dom.js";
 import { saveFile } from "./files.js";
 import { adoptSettings } from "./preferences.js";
+import { isSyncing } from "./sync.js";
 
 export async function showReminder() {
   const { days, isDue } = await api.readBackupStatus();
-  $("backup-reminder").hidden = !isDue;
+  $("backup-reminder").hidden = !isDue || isSyncing(); // 自動同步時已經有另一份
   $("backup-reminder").textContent = days === null ? t("還沒有備份過，按這裡備份") : t("已經 {0} 天沒有備份，按這裡備份", days);
 }
 

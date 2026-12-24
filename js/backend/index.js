@@ -1,4 +1,4 @@
-// 頁面可以呼叫的功能。全部都在這台裝置上執行，只有翻譯、查譯名和查書名會連線
+// 頁面可以呼叫的功能。全部都在這台裝置上執行，只有翻譯、查譯名、查書名和同步會連線
 import * as ai from "./ai.js";
 import * as backup from "./backup.js";
 import * as drafts from "./drafts.js";
@@ -8,6 +8,7 @@ import * as library from "./library.js";
 import { savePasted } from "./paste.js";
 import * as source from "./source.js";
 import * as store from "./store.js";
+import * as sync from "./sync.js";
 import * as terms from "./terms.js";
 
 const inChange = (action) => (...values) => store.change(() => action(...values));
@@ -57,6 +58,11 @@ const actions = {
   readBackupStatus: backup.status,
   restore: backup.restore,
 
+  readSync: async () => sync.status(),
+  connectSync: sync.connect,
+  disconnectSync: sync.disconnect,
+  sync: sync.run,
+
   listFonts: fonts.listFonts,
   readFont: fonts.readFont,
   saveFont: fonts.saveFont,
@@ -67,10 +73,12 @@ async function run(action, values) {
   try {
     return await action(...values);
   } catch (error) {
-    if (error instanceof UserError) throw new UserError(ai.clean(error.message));
+    if (error instanceof UserError) throw Object.assign(new UserError(ai.clean(error.message)), { books: error.books, isOffline: error.isOffline });
     throw Object.assign(new Error("發生未預期的錯誤，這次的動作沒有完成。"), { detail: ai.clean(error.stack ?? String(error)) });
   }
 }
 
 export const { open, close } = store;
+// 書庫有修改時呼叫
+export const watchLibrary = (callback) => store.watch((paths) => { if (paths.some(sync.isShared)) callback(); });
 export const backend = Object.fromEntries(Object.entries(actions).map(([name, action]) => [name, (...values) => run(action, values)]));

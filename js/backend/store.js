@@ -6,6 +6,7 @@ const folders = new Map(); // 資料夾路徑 → Map(檔名 → 文字)
 let database;
 let changed = null; // 這次修改動過的檔案：路徑 → 原本的文字
 let queue = Promise.resolve();
+let onChange = () => {};
 
 const done = (request) => new Promise((resolve, reject) => {
   request.onsuccess = () => resolve(request.result);
@@ -60,6 +61,9 @@ export const listFolders = () => [...folders.keys()];
 
 export const readJson = (path) => (has(path) ? JSON.parse(read(path)) : undefined);
 
+// 每次存好後呼叫 callback(改過的路徑)
+export const watch = (callback) => { onChange = callback; };
+
 // 修改，只能在 change() 裡呼叫
 
 export function write(path, text) {
@@ -92,7 +96,11 @@ export function change(action) {
     try {
       const value = action();
       changed = null;
-      if (before.size) await commit(before.keys());
+      if (before.size) {
+        await commit(before.keys());
+        const paths = [...before.keys()];
+        queueMicrotask(() => onChange(paths));
+      }
       return value;
     } catch (error) {
       changed = null;

@@ -1,0 +1,133 @@
+// 讀寫 GitHub 私人專案裡的檔案。檔案用內容的 SHA-1 辨認，和 git 相同
+import { HttpError, NetworkError, UserError } from "./errors.js";
+
+const API = "https://api.github.com";
+const TIMEOUT = 30_000;
+const CHUNK = 1_000_000; // 一次送出的字數上限
+const BATCH = 40; // 一次下載幾個檔案
+
+const encoder = new TextEncoder();
+
+export async function blobId(text) {
+  const body = encoder.encode(text);
+  const head = encoder.encode(`blob ${body.length}\0`);
+  const bytes = new Uint8Array(head.length + body.length);
+  bytes.set(head);
+  bytes.set(body, head.length);
+  return [...new Uint8Array(await crypto.subtle.digest("SHA-1", bytes))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+// connection 是 {token, repo: "帳號/專案"}
+async function call({ token }, path, { method = "GET", body, isRaw = false } = {}) {
+  let response;
+  try {
+    response = await fetch(API + path, {
+      method,
+      cache: "no-store",
+      signal: AbortSignal.timeout(TIMEOUT),
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: isRaw ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+        ...(body && { "Content-Type": "application/json" }),
+      },
+      body: body && JSON.stringify(body),
+    });
+    if (response.ok) return isRaw ? await response.text() : await response.json();
+  } catch (error) {
+    throw new NetworkError(error.message, error.name === "TimeoutError");
+  }
+  if (response.status === 401) throw new UserError("GitHub 鑰匙不對或已經失效，請重新產生一組再連接。");
+  if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0") throw new UserError("GitHub 暫時限制連線次數，晚一點會自動再同步。");
+  if (response.status === 403) throw new UserError("GitHub 鑰匙沒有寫入的權限，請用這一頁的連結重新產生一組。");
+  throw new HttpError(response.status, await response.json().catch(() => ({})));
+}
+
+const isStatus = (error, ...codes) => error instanceof HttpError && codes.includes(error.status);
+
+// 確認鑰匙可以使用這個帳號的私人專案
+export async function connect(token, name) {
+  const { login } = await call({ token }, "/user");
+  let repo;
+  try {
+    repo = await call({ token }, `/repos/${login}/${name}`);
+  } catch (error) {
+    if (isStatus(error, 404)) throw new UserError(`找不到私人專案 ${name}。請確認已經建立，而且產生鑰匙時有選它。`);
+    throw error;
+  }
+  if (!repo.private) throw new UserError(`專案 ${name} 是公開的，任何人都看得到。請先在 GitHub 改成私人的再連接。`);
+  return { token, repo: repo.full_name, id: repo.id, branch: repo.default_branch };
+}
+
+// 最新的提交。剛建立的專案是空的，要先放一個檔案
+export async function readHead(connection) {
+  const { repo, branch } = connection;
+  try {
+    return (await call(connection, `/repos/${repo}/git/ref/heads/${branch}`)).object.sha;
+  } catch (error) {
+    if (isStatus(error, 404) && !(await call(connection, `/repos/${repo}/branches`)).length || isStatus(error, 409)) {
+      const content = btoa(String.fromCharCode(...encoder.encode("# 小說書庫\n\n輕小說翻譯閱讀器的同步資料，請不要改成公開。\n")));
+      return (await call(connection, `/repos/${repo}/contents/README.md`, { method: "PUT", body: { message: "建立書庫", content } })).commit.sha;
+    }
+    if (isStatus(error, 404)) throw new UserError("找不到同步用的 GitHub 專案，請重新連接。");
+    throw error;
+  }
+}
+
+export async function hasCommit(connection, commit) {
+  try {
+    await call(connection, `/repos/${connection.repo}/git/commits/${commit}`);
+    return true;
+  } catch (error) {
+    if (isStatus(error, 404, 409, 422)) return false;
+    throw error;
+  }
+}
+
+// 全部檔案：路徑 → 內容的 SHA-1
+export async function readTree(connection, commit) {
+  const { tree, truncated } = await call(connection, `/repos/${connection.repo}/git/trees/${commit}?recursive=1`);
+  if (truncated) throw new UserError("書庫的檔案太多，GitHub 沒有辦法一次列出。");
+  return new Map(tree.filter(({ type }) => type === "blob").map(({ path, sha }) => [path, sha]));
+}
+
+// 下載內容，回傳 SHA-1 → 文字
+export async function readBlobs(connection, ids) {
+  const [owner, name] = connection.repo.split("/");
+  const texts = new Map();
+  for (let at = 0; at < ids.length; at += BATCH) {
+    const batch = ids.slice(at, at + BATCH);
+    const fields = batch.map((id, i) => `f${i}: object(oid: "${id}") { ... on Blob { text } }`).join("\n");
+    const query = `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields} } }`;
+    const { data } = await call(connection, "/graphql", { method: "POST", body: { query, variables: { owner, name } } });
+    await Promise.all(batch.map(async (id, i) => {
+      let text = data?.repository?.[`f${i}`]?.text ?? "";
+      // 很長的檔案會被截斷，這時單獨下載
+      if (await blobId(text) !== id) text = await call(connection, `/repos/${connection.repo}/git/blobs/${id}`, { isRaw: true });
+      texts.set(id, text);
+    }));
+  }
+  return texts;
+}
+
+// 提交修改。changes 是 [路徑, 文字]，刪除時文字是 null。同時有別的裝置提交時回傳 null，要重新比對
+export async function commit(connection, parent, changes, message) {
+  const { repo, branch } = connection;
+  let tree = (await call(connection, `/repos/${repo}/git/commits/${parent}`)).tree.sha;
+  for (let at = 0; at < changes.length;) {
+    const entries = [];
+    for (let size = 0; at < changes.length && (!entries.length || size + (changes[at][1]?.length ?? 0) <= CHUNK); at += 1) {
+      const [path, text] = changes[at];
+      size += (text?.length ?? 0) + 200;
+      entries.push({ path, mode: "100644", type: "blob", ...(text === null ? { sha: null } : { content: text.toWellFormed() }) });
+    }
+    tree = (await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { base_tree: tree, tree: entries } })).sha;
+  }
+  const { sha } = await call(connection, `/repos/${repo}/git/commits`, { method: "POST", body: { message, tree, parents: [parent] } });
+  try {
+    await call(connection, `/repos/${repo}/git/refs/heads/${branch}`, { method: "PATCH", body: { sha } });
+  } catch (error) {
+    if (isStatus(error, 409, 422)) return null;
+    throw error;
+  }
+  return sha;
+}

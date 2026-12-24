@@ -19,8 +19,8 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 #install p { margin: .5rem 0; }
 #install ol { margin: .5rem 0; padding-left: 1.5rem; }
 #install .row { margin-top: 1rem; }
-#update { position: fixed; z-index: 4; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--side); }
-#backup-reminder { border-color: var(--warning); color: var(--warning); font-size: .9rem; white-space: normal; }
+.notice { position: fixed; z-index: 4; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: .75rem; padding: .6rem .6rem .6rem 1rem; border: 1px solid var(--line); border-radius: 1rem; background: var(--side); }
+:is(#backup-reminder, #sync-alert) { border-color: var(--warning); color: var(--warning); font-size: .9rem; white-space: normal; }
 
 #view-backup h2 { margin: 2.5rem 0 .5rem; font-size: 1.15rem; }
 #view-backup h2:first-child { margin-top: 0; }
@@ -32,6 +32,14 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 .touch .pager a#next { margin-left: auto; }
 .touch .chapter { padding-block: .55rem; }
 .touch :is(input, select, textarea) { font-size: 1rem; } /* 小於 16px 時，iPhone 會自動放大畫面 */
+
+#sync-setup { margin-top: 1rem; }
+#sync-setup summary { cursor: pointer; }
+#sync-setup li { margin: .5rem 0; }
+#sync-form { align-items: center; }
+#sync-token { flex: 1; min-width: 10rem; margin: 0; }
+#sync-qr { width: min(18rem, 100%); padding: 1rem; border-radius: 1rem; background: #fff; }
+#sync-qr svg { display: block; width: 100%; height: auto; }
 
 @media (max-width: 600px) {
   main { padding-inline: calc(1.1rem + env(safe-area-inset-left)) calc(1.1rem + env(safe-area-inset-right)); }

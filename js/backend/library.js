@@ -12,18 +12,18 @@ import { UserError } from "./errors.js";
 import * as store from "./store.js";
 import { escapeRegExp, splitLines, timeName, timeText } from "./text.js";
 
-const ROOT = "書庫";
+export const ROOT = "書庫";
 export const INFO = "小說資訊.md";
-const GLOSSARY = "名詞對照表.md";
-const TOC = "目錄.md";
-const CHAPTERS = "章節";
+export const GLOSSARY = "名詞對照表.md";
+export const TOC = "目錄.md";
+export const CHAPTERS = "章節";
 const OLD = "舊版本";
 export const PASTED = "自行貼上";
 const CONFIRMED = { page: "原網頁", manual: "自己確認", keep: "自己確認，不照目錄" };
 const UNCONFIRMED = "還沒確認";
 const PAGE_NO = "原網頁話數"; // 複製的網頁寫的話數，使用者改過話數後才需要記錄
 const SAVED = "存入時間";
-const TERMS_SAVED = "對照表更新時間"; // 還原備份時，用來判斷哪一邊的譯名比較新
+export const TERMS_SAVED = "對照表更新時間"; // 還原備份時，用來判斷哪一邊的譯名比較新
 // n 開頭是「小説家になろう」的作品編號；x 開頭是自行貼上、沒有網址的小說
 export const BOOK_ID = /^(?:n\d+[a-z]+|x\d+)$/;
 const CHAPTER_FILE = /^(\d{4,})_.*\.md$/;
@@ -54,7 +54,7 @@ export function parseFields(text) {
   return { title: text.match(/^# (.*)$/m)?.[1].trim() ?? "", fields };
 }
 
-const formatFields = (title, fields) => `# ${title}\n\n${Object.entries(fields).map(([key, value]) => `- ${key}：${value}\n`).join("")}`;
+export const formatFields = (title, fields) => `# ${title}\n\n${Object.entries(fields).map(([key, value]) => `- ${key}：${value}\n`).join("")}`;
 
 // 小說
 
@@ -228,6 +228,14 @@ export function removeChapter(ncode, number) {
 // 舊版工具存的章節沒有記錄時間，當成最早存入的
 const savedTime = (text) => parseFields(splitText(text).head).fields[SAVED] ?? "";
 
+// 只剩舊版本的話數，把最新的一份當成目前的版本
+function promoteOld(folder) {
+  const current = new Set(chapterFiles(folder).map(({ no }) => no));
+  for (const number of new Set(oldFiles(folder).map(({ no }) => no))) {
+    if (!current.has(number)) putChapter(folder, number, store.read(oldFiles(folder, number)[0].path));
+  }
+}
+
 // 更正話數。moves 是 [{no, version, to}]，version 是 null 代表目前的版本，manual 代表是使用者自己填的話數。
 // 同一話有好幾份時，最新存入的當主要版本，其他的留成舊版本，不會覆蓋任何譯文
 export function moveChapters(ncode, moves) {
@@ -260,11 +268,7 @@ export function moveChapters(ncode, moves) {
     if (!move.version && (!current || savedTime(text) >= savedTime(current))) putChapter(folder, move.to, text);
     else if (!current || !isSame(current, text)) storeOld(folder, move.to, move.version || now, text);
   }
-  // 只剩舊版本的話數，把最新的一份當成目前的版本
-  const current = new Set(chapterFiles(folder).map(({ no }) => no));
-  for (const number of new Set(oldFiles(folder).map(({ no }) => no))) {
-    if (!current.has(number)) putChapter(folder, number, store.read(oldFiles(folder, number)[0].path));
-  }
+  promoteOld(folder);
 }
 
 // 使用者確定要保留的話數，之後不再提醒和目錄不符
@@ -301,7 +305,7 @@ export function linkBook(book, ncode, novel) {
 
 // 原網站的目錄：由使用者貼上，用來確認每一話的話數
 
-const parseToc = (text) => Object.fromEntries([...text.matchAll(/^\| (\d+) \| (.*) \|$/gm)].map(([, no, title]) => [Number(no), title]));
+export const parseToc = (text) => Object.fromEntries([...text.matchAll(/^\| (\d+) \| (.*) \|$/gm)].map(([, no, title]) => [Number(no), title]));
 
 export const readToc = (ncode) => parseToc(store.read(`${bookFolder(ncode)}/${TOC}`) ?? "");
 
@@ -318,7 +322,7 @@ export function saveToc(ncode, episodes) {
 
 const TERM_COLUMNS = { ja: "日文", zh: "中文", type: "類型", source: "來源", old: "舊譯名" };
 
-function parseGlossary(text) {
+export function parseGlossary(text) {
   return splitLines(text).flatMap((line) => {
     const cells = line.trim().replace(/^\|+|\|+$/g, "").split("|").map((cell) => cell.trim());
     // 舊版工具存的沒有「舊譯名」這一欄
@@ -329,7 +333,7 @@ function parseGlossary(text) {
 
 export const readGlossary = (ncode) => ({ terms: parseGlossary(store.read(`${bookFolder(ncode)}/${GLOSSARY}`) ?? "") });
 
-function saveGlossary(ncode, terms, time = timeText()) {
+export function saveGlossary(ncode, terms, time = timeText()) {
   const folder = bookFolder(ncode);
   const rows = terms.map((term) => `| ${Object.keys(TERM_COLUMNS).map((key) => (term[key] ?? "").replace(/[|\r\n]/g, " ").trim()).join(" | ")} |\n`).join("");
   store.write(`${folder}/${GLOSSARY}`, `# 名詞對照表\n\n| ${Object.values(TERM_COLUMNS).join(" | ")} |\n| --- | --- | --- | --- | --- |\n${rows}`);
@@ -457,22 +461,52 @@ export function importBook(files) {
   saveGlossary(ncode, lists[0], time > known ? time : known);
   saveToc(ncode, { ...parseToc(files.get(TOC) ?? ""), ...readToc(ncode) });
 
-  for (const [path, text] of files) {
-    const match = path.startsWith(`${CHAPTERS}/`) && path.slice(CHAPTERS.length + 1).match(CHAPTER_FILE);
-    if (!match) continue;
-    const number = Number(match[1]);
-    const current = isNew ? undefined : findCurrent(folder, number);
-    const [mine, theirs] = [current ? savedTime(store.read(current)) : "", savedTime(text)];
-    if (!current || !mine || !theirs || theirs >= mine) putChapter(folder, number, text);
-    else if (!isSame(store.read(current), text)) storeOld(folder, number, timeName(theirs), text);
-  }
-  for (const [path, text] of files) {
-    const match = path.startsWith(`${CHAPTERS}/${OLD}/`) && path.slice(CHAPTERS.length + OLD.length + 2).match(OLD_FILE);
-    if (!match) continue;
-    const number = Number(match[1]);
-    const current = findCurrent(folder, number);
-    if (!current) putChapter(folder, number, text);
-    else if (!isSame(store.read(current), text)) storeOld(folder, number, match[2], text);
-  }
+  const chapters = [...files].filter(([path]) => path.startsWith(`${CHAPTERS}/`)).map(([path, text]) => [path.slice(CHAPTERS.length + 1), text]);
+  // 先放目前的版本，再放舊版本
+  for (const [name, text] of chapters) if (CHAPTER_FILE.test(name)) addVersion(ncode, name, text);
+  for (const [name, text] of chapters) if (name.startsWith(`${OLD}/`)) addVersion(ncode, name, text);
   return ncode;
+}
+
+// 加入一份別處來的章節，name 是在「章節」資料夾裡的路徑。
+// 較新的當目前的版本，內容不同的另一份留成舊版本
+export function addVersion(ncode, name, text) {
+  const folder = bookFolder(ncode);
+  const [, main] = name.match(CHAPTER_FILE) ?? [];
+  const [, old, version] = (name.startsWith(`${OLD}/`) && name.slice(OLD.length + 1).match(OLD_FILE)) || [];
+  if (!main && !old) return;
+  const number = Number(main ?? old);
+  const path = findCurrent(folder, number);
+  const current = path && store.read(path);
+  const [mine, theirs] = [current ? savedTime(current) : "", savedTime(text)];
+  if (!current || (main && (!mine || !theirs || theirs >= mine))) putChapter(folder, number, text);
+  else if (!isSame(current, text)) storeOld(folder, number, version ?? timeName(theirs), text);
+}
+
+// 同步用
+
+// 一本小說的資料夾，files 是「從書名資料夾開始的路徑 → 文字」
+export function readFolder(ncode) {
+  const folder = bookFolder(ncode);
+  return { folder, files: new Map(bookFiles(folder).map((path) => [path.slice(folder.length + 1), store.read(path)])) };
+}
+
+// 合併後同一話可能有好幾個檔案（兩邊的標題不同），最新存入的當目前的版本，其他的留成舊版本
+export function settleChapters(ncode) {
+  const folder = bookFolder(ncode);
+  for (const [number, files] of Map.groupBy(chapterFiles(folder), ({ no }) => no)) {
+    if (files.length < 2) continue;
+    const [first, ...rest] = files.map(({ path }) => ({ path, text: store.read(path) })).sort((a, b) => byText(savedTime(b.text), savedTime(a.text)));
+    for (const { path, text } of rest) {
+      store.remove(path);
+      if (!isSame(first.text, text)) storeOld(folder, number, timeName(savedTime(text) || undefined), text);
+    }
+  }
+  // 兩台裝置各自留下的同一份舊版本，只留一份
+  for (const files of Map.groupBy(oldFiles(folder), ({ no }) => no).values()) {
+    files.forEach(({ path }, i) => {
+      if (files.slice(i + 1).some((file) => isSame(store.read(file.path), store.read(path)))) store.remove(path);
+    });
+  }
+  promoteOld(folder);
 }

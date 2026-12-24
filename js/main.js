@@ -7,12 +7,13 @@ import { isNarrow } from "./device.js";
 import { createBatch } from "./batch.js";
 import { keepChinese } from "./bilingual.js";
 import { addDrafts, showDrafts, startDrafts, startQueue } from "./drafts.js";
-import { forgetPlaces, loadLastPlace, rememberPlace, restorePlace, saveLastPlace, startKeys, stopMoving } from "./keys.js";
+import { adoptLastPlace, forgetPlaces, loadLastPlace, rememberPlace, restorePlace, saveLastPlace, startKeys, stopMoving } from "./keys.js";
 import { describeUses, reloadTerms, showGlossary, startGlossary } from "./glossary.js";
 import { addEvidence, changesManual, describeMoves, guessedChapters, planMoves, showNumbers } from "./numbers.js";
 import { readClipboard, watchPaste } from "./paste.js";
 import { showPreferences, startPreferences } from "./preferences.js";
 import { parseChapters, readFiles } from "./split.js";
+import { startSync } from "./sync.js";
 import { neededPages, pageLinks } from "./toc.js";
 import { showUsage, startUsage } from "./usage.js";
 
@@ -680,6 +681,42 @@ async function finishRestoring(books) {
   toast(t("已匯入 {0} 部小說。", books.length));
 }
 
+// 同步後更新畫面
+
+let isUsed = false; // 這次打開後，使用者有沒有操作過
+for (const name of ["pointerdown", "keydown", "wheel"]) addEventListener(name, () => { isUsed = true; }, { passive: true, capture: true });
+document.addEventListener("visibilitychange", () => { isUsed = false; });
+
+// books 是被更新的小說，place 是別台裝置較新的閱讀位置
+async function showSynced({ books, place }) {
+  if (books.length) {
+    await refresh();
+    if (!$("view-backup").hidden) await showBackup(state.books, lastBook);
+    const [id, no] = location.hash.slice(1).split("/");
+    if (!$("view-read").hidden && books.includes(id)) {
+      const isKept = findBook(id)?.chapters.some((chapter) => chapter.no === Number(no));
+      await (isKept ? route() : go("#add"));
+    }
+  }
+  const [id, no] = place?.key.split("/") ?? [];
+  const chapter = findBook(id)?.chapters.find((item) => item.no === Number(no));
+  if (!chapter) return;
+  const resume = guard(async () => {
+    $("resume").hidden = true;
+    stopMoving();
+    adoptLastPlace(place);
+    $("view-read").hidden = true; // 不要再記住原本的位置
+    reading = loadLastPlace();
+    await go(`#${reading}`);
+  });
+  // 剛打開、還沒操作時直接接著讀；正在使用時先問
+  if (!isUsed && (!$("view-read").hidden || !canRead())) return resume();
+  $("resume-text").textContent = t("另一台裝置讀到《{0}》{1}", findBook(id).title, chapter.title);
+  $("resume").hidden = false;
+  $("resume-button").onclick = resume;
+}
+$("resume-close").onclick = () => { $("resume").hidden = true; };
+
 // 離開頁面前記住讀到哪裡。手機切到別的 App 時不會有 pagehide
 addEventListener("pagehide", savePlace);
 document.addEventListener("visibilitychange", savePlace);
@@ -788,3 +825,4 @@ await guard(async () => {
   await route();
   toast(describeMoves(moves));
 })();
+await startSync({ guard, say, toast, onChange: showSynced });

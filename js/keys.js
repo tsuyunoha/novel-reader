@@ -109,6 +109,9 @@ export function loadLastPlace() {
   return key;
 }
 
+export const readLastPlace = () => JSON.parse(localStorage.getItem("last-read") ?? "null");
+export const adoptLastPlace = (place) => localStorage.setItem("last-read", JSON.stringify(place));
+
 export function startKeys(onEdge) {
   addEventListener("keydown", (event) => {
     if ($("view-read").hidden || document.querySelector("dialog[open]")) return;
