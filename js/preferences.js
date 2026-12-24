@@ -1,10 +1,11 @@
-// 設定：字型、大小、每行字數、主題。選擇記在瀏覽器裡。
+// 設定：字型、大小、每行字數、圖片大小、主題。選擇記在瀏覽器裡。
 import { changeLanguage, language, t } from "./i18n.js";
 import { api } from "./api.js";
 import { isNarrow } from "./device.js";
 import { $, element } from "./dom.js";
 
-const DEFAULTS = { size: isNarrow ? 20 : 24, width: 34, bold: false, font: "noto-serif-tc", theme: "default" };
+// picture 是圖片佔螢幕寬度的百分比，100 會頂到左右邊。null 是自動，不超出內文的寬度和螢幕的高度
+const DEFAULTS = { size: isNarrow ? 20 : 24, width: 34, picture: null, bold: false, font: "noto-serif-tc", theme: "default" };
 let settings = { ...DEFAULTS, ...JSON.parse(localStorage.getItem("reading") ?? "{}") };
 let imported = []; // 匯入的字型檔名
 const faces = new Map(); // 匯入的字型檔名 → FontFace
@@ -21,11 +22,16 @@ function apply() {
   root.style.setProperty("--line-width", settings.width);
   root.style.setProperty("--reader-weight", settings.bold ? 700 : 400);
   root.style.setProperty("--reader-font", JSON.stringify(familyOf(settings.font)));
+  root.classList.toggle("sized-pictures", settings.picture !== null);
+  root.classList.toggle("full-pictures", settings.picture === 100);
+  root.style.setProperty("--picture-size", settings.picture ?? 0);
   $("font-size").value = settings.size;
   $("line-width").value = settings.width;
+  $("picture-size").value = settings.picture ?? (isNarrow ? 90 : 50);
   $("bold").checked = settings.bold;
   $("font-size-value").textContent = settings.size;
   $("line-width-value").textContent = t("{0} 字", settings.width);
+  $("picture-size-value").textContent = settings.picture === null ? t("自動") : settings.picture === 100 ? t("滿") : `${settings.picture}%`;
   for (const button of document.querySelectorAll("[data-font]")) button.ariaPressed = button.dataset.font === settings.font;
   for (const button of document.querySelectorAll("#themes button")) button.ariaPressed = button.dataset.theme === settings.theme;
   for (const button of document.querySelectorAll("#languages button")) button.ariaPressed = button.dataset.language === language;
@@ -93,6 +99,10 @@ export async function startPreferences() {
   }
   $("font-size").oninput = () => change({ size: Number($("font-size").value) });
   $("line-width").oninput = () => change({ width: Number($("line-width").value) });
+  $("picture-size").oninput = () => change({ picture: Number($("picture-size").value) });
+  // 螢幕的寬度，不含捲軸
+  const main = document.querySelector("main");
+  new ResizeObserver(() => main.style.setProperty("--screen", `${main.clientWidth}px`)).observe(main);
   $("bold").onchange = () => change({ bold: $("bold").checked });
   $("import-font").onclick = () => $("font-file").click();
   $("reset-reading").onclick = () => change(DEFAULTS);

@@ -13,6 +13,9 @@
 #read-body p.speech { text-indent: 1em; }
 #read-body p.space { height: 2em; }
 #read-body figure { width: min(100%, var(--width) * 1px, 92dvh * var(--width) / var(--height)); aspect-ratio: var(--width) / var(--height); margin: 1.5rem auto; }
+/* 自己選過圖片大小時，依螢幕的寬度計算，可以超出內文的寬度 */
+.sized-pictures #read-body figure:not(.missing) { --size: calc(var(--screen) * var(--picture-size) / 100); width: var(--size); margin-inline: calc((100% - var(--size)) / 2); }
+.full-pictures #read-body figure img { border-radius: 0; }
 #read-body figure img { display: block; width: 100%; height: 100%; border-radius: 4px; }
 #read-body figure img:not([src]) { visibility: hidden; }
 #read-body figure.missing { display: grid; place-items: center; max-height: 12rem; border: 2px dashed var(--line); border-radius: 10px; }

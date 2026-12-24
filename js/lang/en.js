@@ -378,7 +378,6 @@ export default {
   "可以再匯入的檔案（zip）": "File you can import again (zip)",
   "在小說網站打開那一話，長按文字，全選、複製，回到「AI 翻譯」按「貼上」。可以連續貼很多話，會排隊翻譯。翻好後按「存入」。": "Open the chapter on the novel site, long-press the text, select all and copy, then go back to “AI translation” and press “Paste”. You can paste several in a row; they are queued. Press “Save” when they're done.",
   "小說存在哪裡？怎麼搬到別的裝置？": "Where are my novels stored? How do I move them to another device?",
-  "按左側右上角的齒輪，可以改字型、字體大小、每行字數和主題。": "Use the gear at the top right of the left panel to change the font, text size, line width and theme.",
   "閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。": "While reading, up and down scroll, left and right change chapter, and Esc opens or closes the left panel.",
   "沒有網路時可以看嗎？": "Can I read without a connection?",
   "可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。": "Yes. After you've opened it once, it opens and reads offline. Only translating needs a connection.",
@@ -522,4 +521,8 @@ export default {
   "{0} 張圖片": "Pictures: {0}",
   "插圖": "Illustration",
   "這張圖片還沒有下載，同步完成後就會顯示。": "This picture hasn't been downloaded yet. It will appear after syncing finishes.",
+  "圖片大小": "Picture size",
+  "自動": "Auto",
+  "滿": "Full",
+  "按左側右上角的齒輪，可以改字型、字體大小、每行字數、圖片大小和主題。": "Use the gear at the top right of the left panel to change the font, text size, line width, picture size and theme.",
 };
