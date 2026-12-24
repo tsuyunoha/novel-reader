@@ -98,6 +98,16 @@ function offerInstall() {
   if (howToInstall() && (isAsked || localStorage.getItem("install") !== "later")) openInstall();
 }
 
+// 從 iPhone 主畫面打開時，外面的網頁會蓋在 App 上，關掉就要重新找。改用 Safari 打開，那一頁才會留著
+if (isIos && navigator.standalone) {
+  addEventListener("click", (event) => {
+    const link = event.target.closest?.("a[target=_blank]");
+    if (!link || link.origin === location.origin || link.protocol !== "https:") return;
+    event.preventDefault();
+    location.href = `x-safari-${link.href}`;
+  });
+}
+
 // 離線使用和更新
 
 // 剛打開或剛切回來、還沒操作時，直接換成新版；之後才下載好的，改成顯示按鈕，不打斷閱讀和翻譯

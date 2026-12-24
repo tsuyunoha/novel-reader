@@ -441,6 +441,29 @@ watchPaste(guard(async (clipboard) => {
   return translate(ncodeOf(chapter.url), [{ no, title: chapter.title, text: chapter.text }]);
 }));
 
+// 直接打開每部小說還沒翻的下一話，不用在網站上重新找。最近讀的排最前面
+function showNext(items, titles) {
+  const books = new Map();
+  const add = (id, no) => { if (id.startsWith("n") && no) books.set(id, Math.max(books.get(id) ?? 0, no)); };
+  for (const { id, chapters } of [...state.books].sort((a, b) => (b.id === lastBook) - (a.id === lastBook))) add(id, chapters.at(-1)?.no);
+  for (const { book, no } of items) add(book, no);
+  $("next-originals").hidden = !books.size;
+  $("next-originals").querySelector("div").replaceChildren(...[...books].slice(0, 3).map(([id, no]) => element("a", {
+    className: "button", href: `${bookUrl(id)}${no + 1}/`, target: "_blank", rel: "noreferrer", textContent: t("《{0}》第 {1} 話 ↗", findBook(id)?.title ?? titles[id] ?? id, no + 1),
+    onclick: () => { if (findBook(id)) lastBook = id; }, // 只複製到內文、看不出是哪部小說時，預設選這一部
+  })));
+  hideFinished([...books].slice(0, 3));
+}
+
+// 已經翻到最後一話的不用顯示。總話數要問網站，所以先顯示再拿掉
+async function hideFinished(books) {
+  for (const [id, no] of books) {
+    const { total } = await api.readToc(id);
+    if (total && no >= total) $("next-originals").querySelector(`a[href$="/${id}/${no + 1}/"]`)?.remove();
+  }
+  $("next-originals").hidden = !$("next-originals").querySelector("a");
+}
+
 // AI 翻譯
 
 let originals = []; // 看不出是哪部小說的日文原文，等使用者選好小說再翻譯
@@ -814,7 +837,7 @@ async function go(hash) {
   await routing;
 }
 
-startDrafts({ readTarget, findBook, guard, showProgress, onSaved: openSaved, onFinish: finishTranslating });
+startDrafts({ readTarget, findBook, guard, showProgress, onSaved: openSaved, onFinish: finishTranslating, onRender: showNext });
 startKeys(toast);
 startGlossary({ guard, toast, startQueue, refresh });
 startUsage();

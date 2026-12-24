@@ -1,4 +1,4 @@
-// 「複製這一話」的書籤：使用者在小說網頁按下後，複製整頁。iPhone 的網頁沒有全選，只能這樣做
+// 「複製這一話」的書籤：使用者在小說網頁按下後，複製整頁。只用在電腦，手機設定書籤太麻煩
 import { t } from "./i18n.js";
 import { $ } from "./dom.js";
 
@@ -69,9 +69,5 @@ export function startGrab(toast) {
   link.onclick = (event) => {
     event.preventDefault();
     toast(t("請按住這個按鈕，拖到瀏覽器上方的書籤列。"));
-  };
-  $("grab-copy").onclick = async () => {
-    await navigator.clipboard.writeText(makeCode());
-    toast(t("已複製，請照下一步貼到書籤的網址。"));
   };
 }

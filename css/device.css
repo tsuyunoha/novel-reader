@@ -1,6 +1,6 @@
 /* 依裝置調整：手機、平板，以及安裝成 App 時 */
 html.touch .for-keys, html:not(.touch) .for-touch { display: none; }
-html:not(.ios) .for-ios, html:is(.ios, :not(.touch)) .for-android, html.touch:not(.ios) #grab { display: none; }
+html:not(.ios) .for-ios, html:is(.ios, :not(.touch)) .for-android, html.touch #grab { display: none; }
 
 main { height: 100dvh; }
 body { overscroll-behavior: none; } /* 往下拉時不會重新整理 */
@@ -17,11 +17,13 @@ main { padding-top: calc(4.25rem + env(safe-area-inset-top)); padding-bottom: ca
 /* 左右滑動由 js/swipe.js 處理，瀏覽器只負責上下捲動和放大 */
 :is(main, nav, #books, #preferences, #nav-shade, #queue-list, .batch-list) { touch-action: pan-y pinch-zoom; }
 .swiping { cursor: grabbing; user-select: none; -webkit-user-select: none; }
-.swiping main { overflow-x: hidden; }
+main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
+:is(#books, #preferences) { overscroll-behavior: contain; }
+.touch nav:not(.closed) ~ main { overflow: hidden; } /* 書庫打開時，後面的內文不能動 */
 
 #grab { margin-top: 1.5rem; padding: .75rem 1rem; border: 1px solid var(--line); border-radius: 8px; }
-#grab ol { padding-left: 1.5rem; }
-#grab li { margin: .75rem 0; line-height: 1.8; }
+#next-originals p { margin: 1.5rem 0 .5rem; font-weight: 600; }
+#next-originals .button { white-space: normal; }
 #grab-link { display: inline-block; cursor: grab; }
 
 /* 書庫打開時蓋住後面的內文，按一下就收起 */

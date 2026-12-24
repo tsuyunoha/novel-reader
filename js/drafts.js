@@ -37,6 +37,7 @@ function createList(book) {
 }
 
 async function render({ items, titles, job }) {
+  hooks.onRender(items, titles);
   const title = (book) => hooks.findBook(book)?.title ?? titles[book] ?? book;
   const unfinished = items.filter((item) => item.state !== "done");
   const chapters = unfinished.filter((item) => item.kind !== "terms").length;
