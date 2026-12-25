@@ -39,10 +39,14 @@ async function call({ token }, path, { method = "GET", body, isRaw = false, isBi
   } catch (error) {
     throw new NetworkError(error.message, error.name === "TimeoutError");
   }
-  if (response.status === 401) throw new UserError("GitHub 鑰匙不對或已經失效，請重新產生一組再連接。");
-  if (response.status === 429 || response.headers.get("x-ratelimit-remaining") === "0" || (response.status === 403 && response.headers.has("retry-after"))) throw new UserError("GitHub 暫時限制連線次數，晚一點會自動再同步。");
-  if (response.status === 403) throw new UserError("GitHub 鑰匙沒有寫入的權限，請用這一頁的連結重新產生一組。");
-  throw new HttpError(response.status, await response.json().catch(() => ({})));
+  return fail(response.status, (name) => response.headers.get(name), await response.json().catch(() => ({})));
+}
+
+function fail(status, header, body) {
+  if (status === 401) throw new UserError("GitHub 鑰匙不對或已經失效，請重新產生一組再連接。");
+  if (status === 429 || header("x-ratelimit-remaining") === "0" || (status === 403 && header("retry-after") !== null)) throw new UserError("GitHub 暫時限制連線次數，晚一點會自動再同步。");
+  if (status === 403) throw new UserError("GitHub 鑰匙沒有寫入的權限，請用這一頁的連結重新產生一組。");
+  throw new HttpError(status, body);
 }
 
 const isStatus = (error, ...codes) => error instanceof HttpError && codes.includes(error.status);
@@ -199,10 +203,29 @@ export async function commitBytes(connection, parent, added, removed, message) {
 const SHARED_BRANCH = "share"; // 和書庫分開。每次都換掉前一次的，不會越存越多
 const SHARED_TIMEOUT = 600_000;
 
-// 回傳內容的 SHA-1
-export async function putBlob(connection, bytes) {
-  await readHead(connection); // 剛建立的倉庫是空的，要先有第一個提交
-  return (await call(connection, `/repos/${connection.repo}/git/blobs`, { method: "POST", body: { content: toBase64(bytes), encoding: "base64" }, timeout: SHARED_TIMEOUT })).sha;
+// 回傳內容的 SHA-1。fetch 不會告訴我們上傳了多少，所以用 XMLHttpRequest。onProgress(這一段完成的比例) 是 0 到 1
+export function putBlob({ token, repo }, bytes, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("POST", `${API}/repos/${repo}/git/blobs`);
+    request.timeout = SHARED_TIMEOUT;
+    request.setRequestHeader("Authorization", `Bearer ${token}`);
+    request.setRequestHeader("Accept", "application/vnd.github+json");
+    request.setRequestHeader("Content-Type", "application/json");
+    request.upload.onprogress = ({ loaded, total }) => { if (total) onProgress(loaded / total); };
+    request.onerror = () => reject(new NetworkError("upload failed"));
+    request.ontimeout = () => reject(new NetworkError("upload timeout", true));
+    request.onload = () => {
+      try {
+        const body = JSON.parse(request.responseText || "{}");
+        if (request.status === 201) resolve(body.sha);
+        else fail(request.status, (name) => request.getResponseHeader(name), body);
+      } catch (error) {
+        reject(error instanceof SyntaxError ? new HttpError(request.status, {}) : error);
+      }
+    };
+    request.send(JSON.stringify({ content: toBase64(bytes), encoding: "base64" }));
+  });
 }
 
 // files 是 [檔名, SHA-1]

@@ -59,7 +59,11 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #add-lead { margin: 0 0 1.5rem; }
 #import-scan { display: block; margin: .75rem auto 0; }
 html:not(.touch) #import-scan { display: none; }
-#export-qr { margin-left: .4rem; }
+.pair { display: flex; flex-wrap: wrap; gap: .5rem; }
+@media (max-width: 480px) { .pair { gap: .4rem; } .pair button { padding-inline: .4rem; font-size: .88rem; } }
+#share-bar { display: block; width: 100%; height: .6rem; margin: 1rem 0 .6rem; accent-color: var(--fill); }
+#share-bar[hidden] { display: none; }
+#share-status { margin: 0; font-variant-numeric: tabular-nums; }
 #share-qr { margin-inline: auto; }
 .drop .paste-button { margin-bottom: 1rem; }
 .paste-button { min-width: 10rem; padding-block: .75rem; font-size: 1.1rem; }

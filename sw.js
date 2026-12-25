@@ -1,9 +1,9 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES（檔案和內容的 SHA-256 開頭）由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "33553cd07337";
+const VERSION = "371c5c00190d";
 const FILES = {
-  "./": "fabeb3b9d5e6a854",
-  "css/device.css": "7f2ee8174a72c1c2",
+  "./": "ec8c14eedc35dc46",
+  "css/device.css": "95100bdfeb5efc1e",
   "css/fonts.css": "6ef55a5e3d8ee1c8",
   "css/layout.css": "e661eef7ddc2ada0",
   "css/preferences.css": "939f2791bb7e93c5",
@@ -30,7 +30,7 @@ const FILES = {
   "js/backend/epub.js": "17aed04577b1f42f",
   "js/backend/errors.js": "4c5cb8107903f406",
   "js/backend/fonts.js": "14b091fdc312bf9d",
-  "js/backend/github.js": "bf45fc551cce94bd",
+  "js/backend/github.js": "238d59ddb6d8e44c",
   "js/backend/identify.js": "aa25d4b27225ea03",
   "js/backend/index.js": "f086092b558a4dc0",
   "js/backend/job.js": "6df4ee5eb588226d",
@@ -41,7 +41,7 @@ const FILES = {
   "js/backend/net.js": "1d2506dcacb4b377",
   "js/backend/paste.js": "50044870544881e4",
   "js/backend/pictures.js": "dc2ad62e9872c13c",
-  "js/backend/share.js": "0c6bf849503f0493",
+  "js/backend/share.js": "40a32f2c8f2aa791",
   "js/backend/source.js": "4b7a6625aaa8096f",
   "js/backend/store.js": "564a3badc96e722d",
   "js/backend/sync.js": "db27efc4af2a28a8",
@@ -64,9 +64,9 @@ const FILES = {
   "js/i18n.js": "003cd461555034ff",
   "js/importer.js": "740a0ce6df91109a",
   "js/keys.js": "c9540c3911e4528d",
-  "js/lang/en.js": "5c754a865fef78e3",
-  "js/lang/ja.js": "0da3961a6cab3183",
-  "js/lang/ko.js": "a499d5a6b7da1041",
+  "js/lang/en.js": "336f0d964a63b0ae",
+  "js/lang/ja.js": "9249b4bb2173205d",
+  "js/lang/ko.js": "46eefdb69c396c53",
   "js/languages.js": "8e9ea8e0a4803633",
   "js/links.js": "7e0582b4e90ebb82",
   "js/main.js": "4e1d73433d0323d3",
@@ -76,7 +76,7 @@ const FILES = {
   "js/preferences.js": "c66a2d751e7e04ba",
   "js/qr.js": "0c49f62818cbe2f5",
   "js/scan.js": "0652d00a8bdf88f5",
-  "js/share.js": "dfb7a4cc8ccfcc5c",
+  "js/share.js": "99ae6ee12bb6c7ae",
   "js/split.js": "682c01b21d97a70f",
   "js/swipe.js": "78fbf423a04f630c",
   "js/sync.js": "0d274de631785f58",

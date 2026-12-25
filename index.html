@@ -468,9 +468,9 @@
 <dialog id="export-dialog" aria-labelledby="export-title">
   <h2 id="export-title"></h2>
   <div class="export-types">
-    <div><button class="primary" value="epub">電子書（epub）</button> <button id="export-qr">用 QR 碼分享</button><p class="hint">用來閱讀。一章一頁，有目錄和插圖，用手機的「書籍」或 Google Play 圖書打開。</p><p class="hint">QR 碼分享：對方掃描後，按一下就能存進自己的書庫。</p></div>
+    <div><button class="primary" id="export-qr">用 QR 碼分享</button><p class="hint">對方掃描後，按一下就能存進自己的書庫。</p></div>
     <div><button value="md">文字檔（md）</button><p class="hint">用來修改。所有章節在同一個檔案，用記事本就能打開，沒有插圖。</p></div>
-    <div><button value="zip">完整備份（zip）</button><p class="hint">用來保存。包含插圖、舊版本和名詞對照表，一章一個文字檔，可以再匯入。</p></div>
+    <div><div class="pair"><button value="zip">完整備份（zip）</button><button value="epub">完整備份（epub）</button></div><p class="hint">用來保存。zip 包含插圖、舊版本和名詞對照表，一章一個文字檔，可以再匯入。</p></div>
   </div>
   <div class="row"><button id="export-close">關閉</button></div>
 </dialog>
@@ -486,7 +486,10 @@
 
 <dialog id="share-dialog" aria-labelledby="share-title">
   <h2 id="share-title"></h2>
-  <p id="share-status" role="status"></p>
+  <div id="share-wait">
+    <progress id="share-bar" max="1" aria-labelledby="share-status"></progress>
+    <p id="share-status"></p>
+  </div>
   <div id="share-code" hidden>
     <p><strong>已經有 App：</strong>打開 App，到「匯入小說」按「掃描 QR 碼匯入」。</p>
     <p><strong>還沒有 App：</strong>用手機的相機掃描，會打開網頁並匯入。</p>

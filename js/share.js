@@ -7,8 +7,40 @@ import { drawCode } from "./qr.js";
 import { scan } from "./scan.js";
 import { isSyncing } from "./sync.js";
 
+const WARMUP = 1000; // 剛開始的資料只是先放進網路的緩衝區，不算進速度
+const STEADY = 1500; // 再量多久之後，才顯示預估時間
+const MEGABYTE = 1_000_000;
 const MARK = "#receive/"; // 網址裡的這個記號後面是下載的位置
 const RENEW = 4 * 60_000; // 下載網址幾分鐘就失效，視窗開著時要換新
+
+// 進度條和預估的剩餘時間。word 是 (已經完成幾 MB, 全部幾 MB) 變成的說明。回傳的函式在有進度時呼叫，單位是位元組
+function trackProgress(word) {
+  const start = performance.now();
+  let base = null;
+  return (done, total) => {
+    const now = performance.now();
+    if (!base && now - start > WARMUP) base = { now, done };
+    const passed = base ? now - base.now : 0;
+    const seconds = Math.ceil((passed / (done - base?.done)) * (total - done) / 1000);
+    const all = Math.max(1, Math.round(total / MEGABYTE));
+    const parts = [word(Math.min(Math.round(done / MEGABYTE), all), all)];
+    if (done < total && done > base?.done && passed > STEADY) parts.push(seconds < 60 ? t("大約還要 {0} 秒", seconds) : t("大約還要 {0} 分鐘", Math.ceil(seconds / 60)));
+    showStatus(parts.join(" · "), total ? done / total : null);
+    if (total && done >= total) showStatus(t("快好了，正在處理…"));
+  };
+}
+
+// value 是 0 到 1；不知道進度時是 null，進度條會來回移動
+function showStatus(text, value = null) {
+  $("share-status").textContent = text;
+  if (value === null) $("share-bar").removeAttribute("value");
+  else $("share-bar").value = value;
+}
+
+function showWaiting(isWaiting) {
+  $("share-wait").hidden = !isWaiting;
+  $("share-code").hidden = isWaiting;
+}
 
 export const readLink = (text) => text?.split(MARK)[1] || null;
 
@@ -17,9 +49,9 @@ export async function showShare(title, create) {
   if (!isSyncing()) throw new Error(t("用 QR 碼分享要先綁定 GitHub 帳號，檔案才有地方暫放。"));
   const dialog = $("share-dialog");
   $("share-title").textContent = title;
-  $("share-code").hidden = true;
-  $("share-status").hidden = false;
-  $("share-status").textContent = t("正在準備檔案…");
+  showWaiting(true);
+  $("share-bar").hidden = false;
+  showStatus(t("正在準備檔案…"));
   let isOpen = true;
   let timer;
   dialog.onclose = () => {
@@ -29,23 +61,24 @@ export async function showShare(title, create) {
   };
   $("share-close").onclick = () => dialog.close();
   dialog.showModal();
+  await new Promise((resolve) => setTimeout(resolve, 50)); // 打包時畫面會停住，先讓說明顯示出來
   try {
     const { content } = await create();
     if (!isOpen) return;
-    const shared = await api.uploadShare(content, (done, total) => { if (isOpen) $("share-status").textContent = t("正在上傳 {0}/{1} MB，請先不要關閉", done, total); });
+    const show = trackProgress((done, total) => t("正在上傳 {0}/{1} MB，請先不要關閉", done, total));
+    const shared = await api.uploadShare(content, (done, total) => { if (isOpen) show(done, total); });
     const draw = async () => {
       const code = await drawCode(new URL(`./${MARK}${await api.linkShare(shared)}`, document.baseURI).href, "L");
       if (isOpen) $("share-qr").replaceChildren(code);
     };
     await draw();
     if (!isOpen) return;
-    $("share-status").hidden = true;
-    $("share-code").hidden = false;
+    showWaiting(false);
     timer = setInterval(() => draw().catch(() => {
       if (!isOpen) return;
-      $("share-code").hidden = true;
-      $("share-status").hidden = false;
-      $("share-status").textContent = t("QR 碼已經過期，請關閉後重新打開。");
+      showWaiting(true);
+      $("share-bar").hidden = true;
+      showStatus(t("QR 碼已經過期，請關閉後重新打開。"));
     }), RENEW);
   } catch (error) {
     const wasOpen = isOpen;
@@ -59,9 +92,9 @@ async function download(path) {
   const dialog = $("share-dialog");
   const controller = new AbortController();
   $("share-title").textContent = t("正在下載分享的小說…");
-  $("share-status").textContent = "";
-  $("share-status").hidden = false;
-  $("share-code").hidden = true;
+  showWaiting(true);
+  $("share-bar").hidden = false;
+  showStatus(t("正在連接…"));
   dialog.onclose = () => controller.abort();
   $("share-close").onclick = () => dialog.close();
   dialog.showModal();
@@ -69,7 +102,7 @@ async function download(path) {
     return await api.downloadShare(path, {
       signal: controller.signal,
       confirmLarge: (size) => !isTouch || confirm(t("要下載 {0} MB，可能會用掉行動網路的流量。現在下載嗎？", size)),
-      onProgress: (done, total) => { $("share-status").textContent = `${done}/${total} MB`; },
+      onProgress: trackProgress((done, total) => `${done}/${total} MB`),
     });
   } finally {
     dialog.close();

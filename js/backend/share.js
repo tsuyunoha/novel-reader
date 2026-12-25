@@ -13,17 +13,17 @@ const LARGE = 10; // 要下載的超過幾 MB 時，先問使用者
 const toMegabytes = (bytes) => Math.max(1, Math.round(bytes / MEGABYTE));
 const nameOf = (i) => (i ? `share-${i + 1}.zip` : "share.zip");
 
-// 上傳，回傳 {commit, count, size}，用來取得下載網址。onProgress(已經上傳幾 MB, 全部幾 MB)
+// 上傳，回傳 {commit, count, size}，用來取得下載網址。onProgress(已經上傳多少, 全部多少)，單位是位元組
 export async function upload(connection, content, onProgress) {
   const count = Math.ceil(content.size / PART);
   const size = toMegabytes(content.size);
   if (count > MOST) throw new UserError(`檔案有 ${size} MB，QR 碼最多只能分享 ${toMegabytes(MOST * PART)} MB，請改用匯出檔案。`);
-  onProgress(0, size);
+  onProgress(0, content.size);
+  await github.readHead(connection); // 剛建立的倉庫是空的，要先有第一個提交
   const files = [];
   for (let i = 0; i < count; i += 1) {
     const bytes = new Uint8Array(await content.slice(i * PART, (i + 1) * PART).arrayBuffer());
-    files.push([nameOf(i), await github.putBlob(connection, bytes)]);
-    onProgress(Math.min(toMegabytes((i + 1) * PART), size), size);
+    files.push([nameOf(i), await github.putBlob(connection, bytes, (part) => onProgress(i * PART + part * bytes.length, content.size))]);
   }
   return { commit: await github.putShared(connection, files), count, size };
 }
@@ -49,7 +49,7 @@ async function read(response, onBytes) {
   }
 }
 
-// 下載別人分享的小說。confirmLarge(幾 MB) 詢問要不要下載，不要時回傳 null；onProgress(已經下載幾 MB, 全部幾 MB)。signal 中斷時也回傳 null
+// 下載別人分享的小說。confirmLarge(幾 MB) 詢問要不要下載，不要時回傳 null；onProgress(已經下載多少, 全部多少)，單位是位元組。signal 中斷時也回傳 null
 export async function download(path, { confirmLarge, onProgress, signal }) {
   const [, folder, tokens, megabytes] = path.match(LINK) ?? [];
   if (!folder) throw new UserError("這個 QR 碼不是用來分享小說的。");
@@ -61,12 +61,14 @@ export async function download(path, { confirmLarge, onProgress, signal }) {
     const responses = await Promise.all(tokens.split(",").map((token, i) => fetch(`${HOST}${folder}${nameOf(i)}?token=${token}`, { cache: "no-store", signal: controller.signal })));
     const failed = responses.find((response) => !response.ok);
     if (failed) throw new UserError(failed.status < 500 && failed.status !== 429 ? "QR 碼已經過期，請對方重新打開一次 QR 碼。" : "下載失敗，請確認網路後再掃描一次。");
+    const count = responses.length;
     const size = Number(megabytes) || toMegabytes(Number(responses[0].headers.get("content-length")));
     if (size > LARGE && !confirmLarge(size)) return null;
+    const all = count > 1 ? size * MEGABYTE : Number(responses[0].headers.get("content-length"));
     let bytes = 0;
     const onBytes = (length) => {
       bytes += length;
-      onProgress(Math.min(Math.floor(bytes / MEGABYTE), size), size);
+      onProgress(Math.min(bytes, all), all);
     };
     onBytes(0);
     return new Blob(await Promise.all(responses.map((response) => read(response, onBytes))));
