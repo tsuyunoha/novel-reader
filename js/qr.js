@@ -2,7 +2,9 @@
 import { element } from "./dom.js";
 
 export const KEY_PREFIX = "novel-reader:"; // 用來確認拍到的是同步的鑰匙
-const SIZES = [900, 1500, 600]; // 照片縮成這些大小來找，太大反而認不出來
+// 依序在這些範圍裡找：[只看中間多大一塊, 縮放成多大]。只看中間時 QR 碼會變大，離得遠也讀得到
+const CAMERA_VIEWS = [[.5, 900], [1, 1300], [.3, 900], [.5, 1300]];
+const PHOTO_VIEWS = [[1, 900], [1, 1500], [.5, 900], [.5, 1500], [.3, 900], [1, 600]];
 
 export async function drawCode(text) {
   const { default: qrcode } = await import("./vendor/qrcode.js");
@@ -14,18 +16,55 @@ export async function drawCode(text) {
   return box.firstElementChild;
 }
 
+const toKey = (text) => text?.startsWith(KEY_PREFIX) ? text.slice(KEY_PREFIX.length) : null;
+
+// 在圖片或相機畫面的中間找 QR 碼
+function search(jsQR, canvas, source, [part, size]) {
+  const fullWidth = source.videoWidth ?? source.width;
+  const fullHeight = source.videoHeight ?? source.height;
+  const side = Math.max(fullWidth, fullHeight) * part;
+  const [width, height] = [Math.min(fullWidth, side), Math.min(fullHeight, side)];
+  const scale = Math.min(size / Math.max(width, height), 2);
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.imageSmoothingQuality = "high"; // 拍螢幕會有細紋，縮小時要平均，不然會認不出來
+  context.drawImage(source, (fullWidth - width) / 2, (fullHeight - height) / 2, width, height, 0, 0, canvas.width, canvas.height);
+  const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+  return toKey(jsQR(data, canvas.width, canvas.height, { inversionAttempts: "dontInvert" })?.data);
+}
+
 // 從照片讀出同步的鑰匙，找不到時回傳 null
 export async function readKey(photo) {
   const { default: jsQR } = await import("./vendor/jsqr.js");
   const image = await createImageBitmap(photo);
-  for (const size of SIZES) {
-    const scale = Math.min(size / Math.max(image.width, image.height), 1);
-    const canvas = element("canvas", { width: Math.round(image.width * scale), height: Math.round(image.height * scale) });
-    const context = canvas.getContext("2d", { willReadFrequently: true });
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    const { data, width, height } = context.getImageData(0, 0, canvas.width, canvas.height);
-    const text = jsQR(data, width, height)?.data;
-    if (text?.startsWith(KEY_PREFIX)) return text.slice(KEY_PREFIX.length);
+  const canvas = element("canvas");
+  for (const view of PHOTO_VIEWS) {
+    const key = search(jsQR, canvas, image, view);
+    if (key) return key;
   }
   return null;
+}
+
+// 回傳一個函式，每次看一眼相機的畫面，讀到鑰匙就回傳。Android 內建的辨識比較快，沒有時才用函式庫
+export async function createReader() {
+  const { default: jsQR } = await import("./vendor/jsqr.js");
+  let detector = null;
+  try {
+    if ((await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] });
+  } catch { /* 這個瀏覽器沒有內建 */ }
+  const canvas = element("canvas");
+  let turn = 0;
+  return async (video) => {
+    if (!video.videoWidth) return null;
+    if (detector) {
+      try {
+        for (const { rawValue } of await detector.detect(video)) if (toKey(rawValue)) return toKey(rawValue);
+      } catch {
+        detector = null;
+      }
+    }
+    turn += 1;
+    return search(jsQR, canvas, video, CAMERA_VIEWS[turn % CAMERA_VIEWS.length]);
+  };
 }

@@ -69,8 +69,10 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 .warn strong { color: var(--warning); }
 .promise { margin-top: 1.25rem; padding: .75rem 1rem; border-radius: .75rem; background: var(--side); }
 .promise strong { color: var(--accent); }
-#sync-setup { margin-top: 1rem; }
-#sync-setup summary { cursor: pointer; }
+.box { margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: .75rem; background: var(--side); }
+.box > :first-child { margin-top: 0; }
+.box > :last-child { margin-bottom: 0; }
+#sync-setup summary { color: var(--accent); font-weight: 600; cursor: pointer; }
 #sync-setup ol { padding-left: 1.5rem; }
 #sync-setup > ol > li { margin: 1.25rem 0; }
 #sync-setup li p { margin: 0; }
@@ -79,8 +81,10 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #sync-form { align-items: center; }
 #sync-form > .primary { margin: 0; }
 #sync-token { flex: 1; min-width: 10rem; margin: 0; }
-#sync-qr { width: min(18rem, 100%); padding: 1rem; border-radius: 1rem; background: #fff; }
+#sync-qr { width: min(26rem, 100%); padding: 2.25rem; border-radius: 1rem; background: #fff; }
 #sync-qr svg { display: block; width: 100%; height: auto; }
+#scan-video { display: block; width: 100%; height: min(60dvh, 32rem); border-radius: .75rem; background: #000; object-fit: cover; }
+#scan-video[hidden] { display: none; }
 
 @media (max-width: 600px) {
   .card { padding: 1rem 1.1rem 1.25rem; }

@@ -881,6 +881,8 @@ async function showSynced({ books, place, pictures }) {
   $("resume").hidden = false;
   $("resume-button").onclick = resume;
 }
+// 掃描 QR 碼連接完成後，直接接著讀；別台裝置還沒有讀過時，打開書庫
+const showConnected = () => $("resume").hidden ? setNav(true) : $("resume-button").onclick();
 $("resume-close").onclick = () => { $("resume").hidden = true; };
 
 // 離開頁面前記住讀到哪裡。手機切到別的 App 時不會有 pagehide
@@ -1009,4 +1011,4 @@ await guard(async () => {
   await route();
   toast(describeMoves(moves));
 })();
-await startSync({ guard, say, toast, onChange: showSynced, onDownload: guard(refresh) });
+await startSync({ guard, say, toast, onChange: showSynced, onDownload: guard(refresh), onConnect: showConnected });

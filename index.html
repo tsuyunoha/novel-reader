@@ -236,12 +236,12 @@
       <div id="sync-off">
         <p>設定一次免費的 GitHub 鑰匙，電腦和手機就會自動同步，在電腦看到一半，拿起手機就能接著看。</p>
         <p class="warn"><strong>還沒設定時，小說只存在這台裝置。</strong>清除瀏覽資料、移除 App 或換手機，小說就會不見。設定好之後，GitHub 會多存一份，換裝置也能拿回來。</p>
-        <div class="for-touch">
-          <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機拍下畫面上的 QR 碼。</p>
-          <button class="primary" id="sync-scan">拍 QR 碼連接</button>
+        <div class="for-touch box">
+          <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機掃描畫面上的 QR 碼。</p>
+          <button class="primary" id="sync-scan">掃描 QR 碼連接</button>
           <input id="sync-photo" type="file" accept="image/*" capture="environment" hidden>
         </div>
-        <details id="sync-setup" open>
+        <details class="box" id="sync-setup" open>
           <summary>新手教學：三個步驟</summary>
           <p><strong>換新裝置，或小說不見了？</strong>用同一個 GitHub 帳號，只做第 3 步，存在 GitHub 的小說、譯名和閱讀進度就會回來。找不到舊鑰匙沒關係，重新產生一把就好；如果說名稱已經用過，換個名稱。</p>
           <ol>
@@ -265,7 +265,7 @@
         <p id="sync-status" role="status"></p>
         <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
         <div id="sync-code" hidden>
-          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與匯出」按「拍 QR 碼連接」。</p>
+          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與匯出」按「掃描 QR 碼連接」。</p>
           <div id="sync-qr"></div>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
           <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
@@ -457,6 +457,14 @@
     <div><button value="zip">完整備份（zip）</button><p class="hint">用來保存。包含插圖、舊版本和名詞對照表，一章一個文字檔，可以再匯入。</p></div>
   </div>
   <div class="row"><button id="export-close">關閉</button></div>
+</dialog>
+
+<dialog id="scan-dialog" aria-labelledby="scan-title">
+  <h2 id="scan-title">對準電腦上的 QR 碼</h2>
+  <video id="scan-video" playsinline muted></video>
+  <p id="scan-hint">對到就會自動連接，不用按快門，也不用靠很近。</p>
+  <p id="scan-failed" hidden>沒有辦法使用相機。請在手機的設定裡允許使用相機，或改用拍照。</p>
+  <div class="row"><button id="scan-photo">改用拍照</button><button id="scan-close">取消</button></div>
 </dialog>
 
 <dialog id="large-dialog" aria-labelledby="large-title">
