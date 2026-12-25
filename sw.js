@@ -1,8 +1,8 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES（檔案和內容的 SHA-256 開頭）由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "789e95138cbf";
+const VERSION = "b85f6987d286";
 const FILES = {
-  "./": "de07babb39b20d31",
+  "./": "2bdf5aeb65d0526f",
   "css/device.css": "4d475902ed3d025a",
   "css/fonts.css": "6ef55a5e3d8ee1c8",
   "css/layout.css": "9514ea7cbc18f4d4",
@@ -64,12 +64,12 @@ const FILES = {
   "js/i18n.js": "003cd461555034ff",
   "js/importer.js": "740a0ce6df91109a",
   "js/keys.js": "c9540c3911e4528d",
-  "js/lang/en.js": "f9e4b1dd7f7e1db0",
-  "js/lang/ja.js": "e6de86e58f0959b2",
-  "js/lang/ko.js": "e6e67f12bf58f99f",
+  "js/lang/en.js": "af01410dda9ec62b",
+  "js/lang/ja.js": "edaf28618ebc7c9e",
+  "js/lang/ko.js": "0dde3752829b945a",
   "js/languages.js": "8e9ea8e0a4803633",
   "js/links.js": "7e0582b4e90ebb82",
-  "js/main.js": "a1ea72d5120db29f",
+  "js/main.js": "e2d35db7062ccb56",
   "js/numbers.js": "12b9c38a8b147933",
   "js/paste.js": "576a66f199faf102",
   "js/pictures.js": "24b46946d5c6234e",
@@ -87,7 +87,7 @@ const FILES = {
   "js/vendor/mobi.js": "ad9ee6c3dfa92f8c",
   "js/vendor/qrcode.js": "226103b76505629c",
   "js/volumes.js": "e57cf019497f6a3c",
-  "manifest.webmanifest": "73b374ab8c2a8b68",
+  "manifest.webmanifest": "070e06ab4d052521",
 };
 
 const PREFIX = "novel-reader-";

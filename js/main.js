@@ -44,7 +44,7 @@ function say(text, isError = false, detail = "") {
   $("copy-error").textContent = t("複製錯誤內容");
   $("copy-error").onclick = async () => {
     await navigator.clipboard.writeText([
-      t("輕小說閱讀器的錯誤：{0}", text), t("時間：{0}", new Date().toLocaleString(locale)),
+      t("Ho-Kua-Book 的錯誤：{0}", text), t("時間：{0}", new Date().toLocaleString(locale)),
       t("畫面：{0}", location.hash || "#backup"), t("瀏覽器：{0}", navigator.userAgent), detail,
     ].filter(Boolean).join("\n"));
     $("copy-error").textContent = t("已複製");

@@ -1,6 +1,6 @@
 // 介面的韓文翻譯，左邊是程式裡的中文
 export default {
-  "輕小說閱讀器 | Light Novel Reader": "라이트노벨 리더",
+  "Ho-Kua-Book 好看冊｜輕小說閱讀器": "Ho-Kua-Book | 라이트노벨 리더",
   "顯示或收起書庫": "서재 열기/닫기",
   "新增與管理": "추가 및 관리",
   "設定": "설정",
@@ -176,7 +176,7 @@ export default {
   "已更新 {0} 話，共 {1} 處。": "{0}화, 총 {1}곳을 업데이트했습니다.",
   "要請 AI 從《{0}》的全部章節整理名詞嗎？\n\n{1}": "AI로 《{0}》의 모든 화에서 용어를 정리할까요?\n\n{1}",
   "大約花費 {0} token，用 {1} 次 AI。使用 Gemini 時會改用輕量模型，不佔翻譯用的次數。": "약 {0}토큰, AI {1}회를 사용합니다. Gemini는 경량 모델을 쓰므로 번역 횟수가 줄지 않습니다.",
-  "輕小說閱讀器的錯誤：{0}": "라이트노벨 리더 오류: {0}",
+  "Ho-Kua-Book 的錯誤：{0}": "Ho-Kua-Book 오류: {0}",
   "時間：{0}": "시간: {0}",
   "畫面：{0}": "화면: {0}",
   "瀏覽器：{0}": "브라우저: {0}",
@@ -471,7 +471,7 @@ export default {
   "選 <strong>Only select repositories</strong>，再從選單選 <strong>novel-library</strong>。": "<strong>Only select repositories</strong>를 선택하고 메뉴에서 <strong>novel-library</strong>를 고릅니다.",
   "如果看到一長串 repo、workflow 的勾選框，就是開到舊的頁面，請再按一次「產生鑰匙」。": "repo, workflow 체크박스가 길게 보이면 예전 페이지입니다. '키 발급'을 다시 누르세요.",
   "關於": "정보",
-  "關於這個 App": "이 앱에 대하여",
+  "台語的「好看」唸起來就像 Ho-Kua，好看冊就是好看的書。": "Ho-Kua는 대만어로 ‘재미있다’(好看)와 비슷한 발음입니다. Ho-Kua-Book은 ‘재미있는 책’이라는 뜻입니다.",
   "免費的輕小說閱讀器，沒有廣告，也不收集任何資料。": "무료 라이트노벨 리더입니다. 광고가 없고 어떤 데이터도 수집하지 않습니다.",
   "作者：<strong translate=\"no\">tsuyunoha</strong>": "만든 사람: <strong translate=\"no\">tsuyunoha</strong>",
   "在 GitHub 看原始碼": "GitHub에서 소스 코드 보기",
