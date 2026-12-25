@@ -109,6 +109,7 @@
       <a href="#add">AI 翻譯</a>
       <a href="#help">怎麼用</a>
       <a href="#download">如何下載</a>
+      <a href="#about">關於</a>
     </div>
   </header>
 
@@ -346,6 +347,22 @@
     </section>
   </section>
 
+  <section id="view-about" hidden>
+    <section class="card">
+      <h2>關於這個 App</h2>
+      <p>免費的輕小說閱讀器，沒有廣告，也不收集任何資料。</p>
+      <p>作者：<strong translate="no">tsuyunoha</strong></p>
+      <div class="row"><a class="button" href="https://github.com/tsuyunoha/novel-reader" target="_blank" rel="noreferrer">在 GitHub 看原始碼</a><a class="button" href="https://github.com/tsuyunoha/novel-reader/issues" target="_blank" rel="noreferrer">回報問題或建議</a></div>
+      <p class="hint">回報要登入 GitHub，內容是公開的，請不要貼上鑰匙或個人資料。</p>
+    </section>
+    <section class="card" id="support" hidden>
+      <h2>贊助作者</h2>
+      <p>喜歡這個 App 的話，可以請作者喝杯飲料。不贊助也能使用全部功能。</p>
+      <a class="button primary" id="support-link" target="_blank" rel="noreferrer">贊助作者</a>
+      <p class="hint">會打開贊助平台的網頁，在那裡選擇金額和付款方式。付款資料不會經過這個 App。</p>
+    </section>
+  </section>
+
   <article id="view-read" hidden>
     <header>
       <p id="read-book"></p>
@@ -383,11 +400,11 @@
     <h1>名詞對照表</h1>
     <p id="glossary-book"></p>
     <p class="hint">之後翻譯的章節會沿用這裡的譯名。修改譯名後按「儲存」，會先列出章節裡要更新幾處，確認後才更新。「舊譯名」是章節裡要換掉的寫法，也可以自己填，用「、」分開。</p>
+    <div class="row"><button id="add-term">新增名詞</button><button class="primary" id="save-terms">儲存</button><button id="rename-terms">更新譯文…</button><button id="find-terms">從譯文整理名詞…</button></div>
     <table>
       <thead><tr><th>原文</th><th>譯名</th><th>類型</th><th>舊譯名</th><th>來源</th><th></th></tr></thead>
       <tbody id="terms"></tbody>
     </table>
-    <div class="row"><button id="add-term">新增名詞</button><button class="primary" id="save-terms">儲存</button><button id="rename-terms">更新譯文…</button><button id="find-terms">從譯文整理名詞…</button></div>
   </section>
 
   <section id="view-help" hidden>

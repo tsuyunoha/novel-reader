@@ -54,6 +54,7 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 
 /* 一個主題一框 */
 .card { margin-bottom: 1.5rem; padding: 1.25rem 1.5rem 1.5rem; border: 1px solid var(--line); border-radius: 1rem; }
+#view-about .row { flex-wrap: wrap; }
 .card h2 { margin: 0 0 .75rem; color: var(--accent); font-size: 1.2rem; }
 #view-backup .row { flex-wrap: wrap; margin-top: 1.25rem; }
 #add-lead { margin: 0 0 1.5rem; }
@@ -111,7 +112,7 @@ html:not(.touch) #import-scan { display: none; }
   #sync-status { flex: 1 0 100%; text-align: right; } /* 固定在下一行，同步時版面才不會跳動 */
   .drop { padding: 1.5rem 1rem; }
   .tabs { column-gap: 1.1rem; }
-  :root[lang="zh-Hant"] .tabs { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; }
+  :root[lang="zh-Hant"] .tabs { display: grid; grid-template-columns: repeat(4, auto); justify-items: center; column-gap: .5rem; }
   #guide > li { padding-left: 2.6rem; }
   #where { right: 1rem; max-width: calc(100vw - 5.5rem); }
   #message { flex-wrap: wrap; }

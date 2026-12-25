@@ -88,7 +88,11 @@ const previewAll = () => {
 export function startGlossary(options) {
   hooks = options;
   const { guard, toast } = hooks;
-  $("add-term").onclick = () => $("terms").append(termRow({ ja: "", zh: "", type: "其他", old: "", source: "自己新增" }));
+  $("add-term").onclick = () => { // 按鈕在上方，所以新的一列也加在最上面
+    const row = termRow({ ja: "", zh: "", type: "其他", old: "", source: "自己新增" });
+    $("terms").prepend(row);
+    row.querySelector("input").focus();
+  };
   $("save-terms").onclick = guard(async () => {
     await saveTerms();
     toast(t("已儲存對照表。"));

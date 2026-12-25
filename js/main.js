@@ -25,7 +25,8 @@ import { fitsBook, hasVolumes, isExtra, numberContents, placeLabel } from "./vol
 import { startSwipe } from "./swipe.js";
 import { showUsage, startUsage } from "./usage.js";
 
-const manageViews = ["backup", "import", "paste", "add", "help", "download"];
+const manageViews = ["backup", "import", "paste", "add", "help", "download", "about"];
+const SUPPORT_URL = ""; // 贊助平台的網址，填好後「關於」才會出現贊助的區塊
 const views = [...manageViews, "read", "glossary", "numbers"];
 let state = { books: [], settings: null, usage: null };
 let lastBook = "";
@@ -50,6 +51,8 @@ function say(text, isError = false, detail = "") {
   };
 }
 
+$("support").hidden = !SUPPORT_URL;
+$("support-link").href = SUPPORT_URL;
 $("close-message").onclick = () => say("");
 $("copy-url").onclick = async () => {
   await navigator.clipboard.writeText($("download-url").href);

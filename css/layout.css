@@ -161,7 +161,9 @@ th, td { padding: .25rem; }
 td input { padding: .35rem .5rem; }
 #view-glossary td:nth-child(3) { width: 5rem; }
 #view-glossary td:nth-child(5) { width: 6rem; font-size: .925rem; color: var(--muted); }
+#view-glossary td:nth-child(5), #view-glossary :is(th, [name="type"]) { text-align: center; }
 #view-glossary .row { flex-wrap: wrap; }
+@media (min-width: 601px) { #view-glossary .row { position: sticky; top: -4.25rem; padding-block: .6rem; background: var(--paper); } } /* 名詞很多時也按得到儲存 */
 .range { display: flex; align-items: center; gap: .5rem; }
 .range input { width: 6rem; }
 #rename-changes, #rename-chapters { max-height: 10rem; overflow-y: auto; }

@@ -1,11 +1,11 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES（檔案和內容的 SHA-256 開頭）由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "5281f70799a9";
+const VERSION = "789e95138cbf";
 const FILES = {
-  "./": "d664c43d588e2f20",
-  "css/device.css": "3c5703a1b25923c6",
+  "./": "de07babb39b20d31",
+  "css/device.css": "4d475902ed3d025a",
   "css/fonts.css": "6ef55a5e3d8ee1c8",
-  "css/layout.css": "eb49c302084a2111",
+  "css/layout.css": "9514ea7cbc18f4d4",
   "css/preferences.css": "939f2791bb7e93c5",
   "css/reader.css": "e0368509ac549792",
   "css/themes.css": "91e5a26099b478c9",
@@ -60,16 +60,16 @@ const FILES = {
   "js/dom.js": "77c5bcbfd70190f8",
   "js/drafts.js": "cbdde90d17e66506",
   "js/files.js": "b219ca14f9d481ac",
-  "js/glossary.js": "c49c9f1ecf51a06f",
+  "js/glossary.js": "354ee66ec42e4db8",
   "js/i18n.js": "003cd461555034ff",
   "js/importer.js": "740a0ce6df91109a",
   "js/keys.js": "c9540c3911e4528d",
-  "js/lang/en.js": "2b8a0e45690c2c55",
-  "js/lang/ja.js": "da58cd6bbaff2ccb",
-  "js/lang/ko.js": "fbaa28f1cc574fb7",
+  "js/lang/en.js": "f9e4b1dd7f7e1db0",
+  "js/lang/ja.js": "e6de86e58f0959b2",
+  "js/lang/ko.js": "e6e67f12bf58f99f",
   "js/languages.js": "8e9ea8e0a4803633",
   "js/links.js": "7e0582b4e90ebb82",
-  "js/main.js": "7c560a5d29b4dd7f",
+  "js/main.js": "a1ea72d5120db29f",
   "js/numbers.js": "12b9c38a8b147933",
   "js/paste.js": "576a66f199faf102",
   "js/pictures.js": "24b46946d5c6234e",
