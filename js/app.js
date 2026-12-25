@@ -102,6 +102,7 @@ function offerInstall() {
 // 從 iPhone 主畫面打開時，外面的網頁會蓋在 App 上，關掉就要重新找。改用 Safari 打開，那一頁才會留著
 if (isIos && navigator.standalone) {
   addEventListener("click", (event) => {
+    if (event.defaultPrevented) return; // 已經選了不要離開
     const link = event.target.closest?.("a[target=_blank]");
     if (!link || link.origin === location.origin || link.protocol !== "https:") return;
     event.preventDefault();

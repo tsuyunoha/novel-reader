@@ -60,7 +60,7 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #import-scan { display: block; margin: .75rem auto 0; }
 html:not(.touch) #import-scan { display: none; }
 .pair { display: flex; flex-wrap: wrap; gap: .5rem; }
-@media (max-width: 480px) { .pair { gap: .4rem; } .pair button { padding-inline: .4rem; font-size: .88rem; } }
+@media (max-width: 480px) { .export-types > div { padding: .75rem; } .pair { gap: .3rem; } .pair button { padding-inline: .35rem; font-size: .85rem; } }
 #share-bar { display: block; width: 100%; height: .6rem; margin: 1rem 0 .6rem; accent-color: var(--fill); }
 #share-bar[hidden] { display: none; }
 #share-status { margin: 0; font-variant-numeric: tabular-nums; }

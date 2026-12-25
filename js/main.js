@@ -111,7 +111,7 @@ async function refresh() {
       element("a", { href: `#glossary/${book.id}`, textContent: t("名詞對照表") }),
       element("a", { href: `#numbers/${book.id}`, textContent: t("更正話數") }),
       contentsUrl(book.url)
-        ? element("a", { href: contentsUrl(book.url), target: "_blank", rel: "noreferrer", textContent: t("來源 ↗"), title: t("打開原網站。要更換時，按「更正話數」修改網址") })
+        ? element("a", { href: contentsUrl(book.url), target: "_blank", rel: "noreferrer", textContent: t("來源 ↗"), title: t("打開原網站。要更換時，按「更正話數」修改網址"), onclick: askLeave })
         : element("a", { href: `#numbers/${book.id}`, textContent: t("設定來源"), title: t("還沒有設定來源網址") }),
       element("button", { type: "button", textContent: t("匯出"), onclick: () => askExport(book) }),
       element("button", { type: "button", textContent: t("刪除"), onclick: guard(() => remove(book)) }));
@@ -339,6 +339,11 @@ async function checkUrl(url) {
   }
   await saveUrl(id, url);
   await refreshNumbers(id, true);
+}
+
+// 打開原網站之前先問，避免不小心按到就離開 App
+function askLeave(event) {
+  if (!confirm(t("要離開閱讀器，用瀏覽器打開原網站嗎？\n{0}", event.currentTarget.hostname))) event.preventDefault();
 }
 
 // 存入來源網址，回傳有沒有改變
