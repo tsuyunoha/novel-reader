@@ -1,6 +1,6 @@
 // 介面的英文翻譯，左邊是程式裡的中文
 export default {
-  "輕小說閱讀器": "Light Novel Reader",
+  "輕小說閱讀器 | Light Novel Reader": "Light Novel Reader",
   "顯示或收起書庫": "Show or hide the library",
   "新增與管理": "Add & manage",
   "設定": "Settings",
@@ -434,7 +434,7 @@ export default {
   "這是網頁做的 App，不用到商店下載，打開下面的網址就能用。安裝後會有自己的圖示，也會自動更新。": "This app is made as a web page, so there is no store download: just open the address below. Once installed it has its own icon and updates automatically.",
   "複製網址": "Copy the address",
   "用手機的相機掃描，就能在手機上打開。": "Scan with your phone's camera to open it there.",
-  "<strong>安裝</strong>：用 Edge 或 Chrome 打開網址，按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。之後從開始功能表打開。": "<strong>Install</strong>: open the address in Edge or Chrome, then press the install icon at the right of the address bar or choose “Install” in the browser menu. From then on, open it from the Start menu.",
+  "<strong>安裝</strong>：用 Edge 或 Chrome 打開網址，按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。之後從開始功能表打開，也可以在圖示上按右鍵，釘選到「開始」畫面或工作列。": "<strong>Install</strong>: open the address in Edge or Chrome, then press the install icon at the right of the address bar or choose “Install” in the browser menu. From then on, open it from the Start menu. You can also right-click its icon to pin it to Start or the taskbar.",
   "<strong>不安裝</strong>：直接在瀏覽器使用也可以，但要自己加入書籤，下次才找得到。按網址列右邊的星號就能加入。": "<strong>Without installing</strong>: you can also use it right in the browser, but bookmark it yourself so you can find it again. Press the star at the right of the address bar.",
   "小說存在使用的瀏覽器裡，請固定用同一個瀏覽器。": "Novels are stored in the browser you use, so always use the same one.",
   "<strong>Chrome</strong>：按網址列右邊的安裝圖示。": "<strong>Chrome</strong>: press the install icon at the right of the address bar.",
@@ -448,7 +448,6 @@ export default {
   "<a href=\"https://github.com/signup\" target=\"_blank\" rel=\"noreferrer\">註冊 GitHub</a>。免費，已經有帳號就跳過。": "<a href=\"https://github.com/signup\" target=\"_blank\" rel=\"noreferrer\">Sign up for GitHub</a>. It's free. Skip this if you already have an account.",
   "<a href=\"https://github.com/new?name=novel-library&amp;visibility=private\" target=\"_blank\" rel=\"noreferrer\">建立自己的倉庫</a>，用來放小說。名稱已經填好，確認是 <strong>Private</strong>，再按最下面的 <strong>Create repository</strong>。": "<a href=\"https://github.com/new?name=novel-library&amp;visibility=private\" target=\"_blank\" rel=\"noreferrer\">Create your own repository</a> to hold your novels. The name is filled in. Check that it says <strong>Private</strong>, then press <strong>Create repository</strong> at the bottom.",
   "按最下面的 <strong>Generate token</strong>，複製出現的鑰匙，貼到下面。": "Press <strong>Generate token</strong> at the bottom, copy the key that appears and paste it below.",
-  "先不設定，直接貼上小說": "Skip for now and paste a novel",
   "<strong>輸入 GitHub 鑰匙，就等於綁定帳號。</strong>存入書庫的小說會自動備份到您自己的 GitHub 雲端，並同步到每一台裝置，完全免費。": "<strong>Entering a GitHub key links your account.</strong> Novels saved to your library are backed up automatically to your own GitHub cloud and synced to every device, completely free.",
   "小說只存在這台裝置，按這裡設定免費同步": "Novels are only on this device. Tap to set up free sync",
   "再貼到那一台「新手教學」的第 3 步。": "and paste it into step 3 of the “Beginner guide” there.",

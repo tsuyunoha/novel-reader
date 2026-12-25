@@ -1,6 +1,6 @@
 // 介面的韓文翻譯，左邊是程式裡的中文
 export default {
-  "輕小說閱讀器": "라이트노벨 리더",
+  "輕小說閱讀器 | Light Novel Reader": "라이트노벨 리더",
   "顯示或收起書庫": "서재 열기/닫기",
   "新增與管理": "추가 및 관리",
   "設定": "설정",
@@ -434,7 +434,7 @@ export default {
   "這是網頁做的 App，不用到商店下載，打開下面的網址就能用。安裝後會有自己的圖示，也會自動更新。": "웹페이지로 만든 앱이라 스토어에서 받을 필요 없이 아래 주소를 열면 됩니다. 설치하면 전용 아이콘이 생기고 자동으로 업데이트됩니다.",
   "複製網址": "주소 복사",
   "用手機的相機掃描，就能在手機上打開。": "휴대폰 카메라로 스캔하면 휴대폰에서 열립니다.",
-  "<strong>安裝</strong>：用 Edge 或 Chrome 打開網址，按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。之後從開始功能表打開。": "<strong>설치</strong>: Edge나 Chrome에서 주소를 열고 주소 표시줄 오른쪽의 설치 아이콘을 누르거나 브라우저 메뉴에서 '설치'를 선택합니다. 이후에는 시작 메뉴에서 엽니다.",
+  "<strong>安裝</strong>：用 Edge 或 Chrome 打開網址，按網址列右邊的安裝圖示，或在瀏覽器選單選「安裝」。之後從開始功能表打開，也可以在圖示上按右鍵，釘選到「開始」畫面或工作列。": "<strong>설치</strong>: Edge나 Chrome에서 주소를 열고 주소 표시줄 오른쪽의 설치 아이콘을 누르거나 브라우저 메뉴에서 '설치'를 선택합니다. 이후에는 시작 메뉴에서 엽니다. 아이콘을 마우스 오른쪽 버튼으로 눌러 시작 화면이나 작업 표시줄에 고정할 수도 있습니다.",
   "<strong>不安裝</strong>：直接在瀏覽器使用也可以，但要自己加入書籤，下次才找得到。按網址列右邊的星號就能加入。": "<strong>설치하지 않기</strong>: 브라우저에서 바로 써도 되지만, 다음에 찾을 수 있도록 직접 북마크에 추가하세요. 주소 표시줄 오른쪽의 별을 누르면 됩니다.",
   "小說存在使用的瀏覽器裡，請固定用同一個瀏覽器。": "소설은 사용한 브라우저에 저장되므로 항상 같은 브라우저를 사용하세요.",
   "<strong>Chrome</strong>：按網址列右邊的安裝圖示。": "<strong>Chrome</strong>: 주소 표시줄 오른쪽의 설치 아이콘을 누릅니다.",
@@ -448,7 +448,6 @@ export default {
   "<a href=\"https://github.com/signup\" target=\"_blank\" rel=\"noreferrer\">註冊 GitHub</a>。免費，已經有帳號就跳過。": "<a href=\"https://github.com/signup\" target=\"_blank\" rel=\"noreferrer\">GitHub에 가입</a>합니다. 무료이며, 이미 계정이 있으면 건너뛰세요.",
   "<a href=\"https://github.com/new?name=novel-library&amp;visibility=private\" target=\"_blank\" rel=\"noreferrer\">建立自己的倉庫</a>，用來放小說。名稱已經填好，確認是 <strong>Private</strong>，再按最下面的 <strong>Create repository</strong>。": "소설을 보관할 <a href=\"https://github.com/new?name=novel-library&amp;visibility=private\" target=\"_blank\" rel=\"noreferrer\">내 저장소를 만듭니다</a>. 이름은 입력되어 있습니다. <strong>Private</strong>인지 확인하고 맨 아래의 <strong>Create repository</strong>를 누릅니다.",
   "按最下面的 <strong>Generate token</strong>，複製出現的鑰匙，貼到下面。": "맨 아래의 <strong>Generate token</strong>을 누르고, 나타난 키를 복사해 아래에 붙여 넣습니다.",
-  "先不設定，直接貼上小說": "나중에 설정하고 소설 붙여넣기",
   "<strong>輸入 GitHub 鑰匙，就等於綁定帳號。</strong>存入書庫的小說會自動備份到您自己的 GitHub 雲端，並同步到每一台裝置，完全免費。": "<strong>GitHub 키를 입력하면 계정이 연결됩니다.</strong> 서재에 저장한 소설은 본인의 GitHub 클라우드에 자동으로 백업되고 모든 기기에 동기화됩니다. 완전히 무료입니다.",
   "小說只存在這台裝置，按這裡設定免費同步": "소설이 이 기기에만 있습니다. 눌러서 무료 동기화 설정",
   "再貼到那一台「新手教學」的第 3 步。": "를 누르고 그 컴퓨터의 '초보자 안내' 3단계에 붙여 넣습니다.",

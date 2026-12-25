@@ -1,4 +1,4 @@
-# 輕小說閱讀器
+# 輕小說閱讀器 | Light Novel Reader
 
 輕小說閱讀器，附帶 AI 翻譯生肉功能。Windows、Mac、iPhone、Android 都能用。
 

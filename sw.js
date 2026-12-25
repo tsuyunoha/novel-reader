@@ -1,6 +1,6 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES 由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "961a5284a11b";
+const VERSION = "404c8f4a184e";
 const FILES = [
   "./",
   "css/device.css",
