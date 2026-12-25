@@ -20,6 +20,7 @@ let running = null;
 let timer;
 let onSynced;
 let onDownloading;
+let isPaused = localStorage.getItem("sync-paused") === "yes"; // 使用者按了「解除自動同步」，綁定還在
 let pending = 0; // 太大而還沒下載的大小
 
 // 手機和平板可能用行動網路。Android 會告訴網頁是不是 Wi-Fi，iPhone 不會
@@ -59,21 +60,30 @@ function checkPending(isAsked) {
 }
 
 export const isSyncing = () => Boolean(connection);
+export const isBackedUp = () => isSyncing() && !isPaused;
+
+function setPaused(value) {
+  isPaused = value;
+  if (value) localStorage.setItem("sync-paused", "yes");
+  else localStorage.removeItem("sync-paused");
+}
 
 function show() {
   $("sync-title").textContent = isSyncing() ? t("已綁定 GitHub（{0}）", connection.repo.split("/")[0]) : t("綁定 GitHub 帳號");
   $("sync-off").hidden = isSyncing();
   $("sync-on").hidden = !isSyncing();
   $("sync-alert").hidden = !isSyncing() || !failure;
-  $("sync-pending").hidden = !isSyncing() || !pending || Boolean(running);
+  $("sync-pending").hidden = !isBackedUp() || !pending || Boolean(running);
   $("sync-pending").textContent = t("還有 {0} MB 沒有下載，按這裡選擇", toMegabytes(pending));
   if (!isSyncing()) $("sync-code").hidden = true;
   const time = connection?.time && new Date(connection.time).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
-  const isSynced = Boolean(time) && !running && !failure;
+  const isSynced = Boolean(time) && !running && !failure && !isPaused;
   $("sync-status").hidden = !isSyncing() || (Boolean(failure) && !running);
-  $("sync-status").textContent = running ? t("正在同步…") : time || t("還沒有同步過。");
+  $("sync-status").textContent = running ? t("正在同步…") : isPaused ? t("自動同步已關閉") : time ? t("已自動同步：{0}", time) : t("還沒有同步過。");
   $("sync-status").classList.toggle("synced", isSynced); // 時間右邊的綠色勾勾
-  $("sync-status").title = isSynced ? t("已同步，上次確認是 {0}。", time) : "";
+  $("sync-auto").textContent = isPaused ? t("開啟自動同步") : t("解除自動同步");
+  $("sync-auto").classList.toggle("undo", !isPaused);
+  $("sync-auto").classList.toggle("primary", isPaused);
   $("sync-failure").hidden = !failure;
   $("sync-failure").textContent = failure;
   showProgress();
@@ -102,7 +112,7 @@ async function syncNow(isSettled) {
 // 同時只同步一次。正在同步時又有新的要求，就在結束後再做一次
 let isWaiting = false;
 async function sync(isSettled = false) {
-  if (!connection) return;
+  if (!connection || isPaused) return;
   if (running) {
     isWaiting = true;
     return;
@@ -154,6 +164,7 @@ export async function startSync({ guard, say, toast, onChange, onDownload, onCon
     toast(t("正在連接…"));
     await api.connectSync(token);
     connection = await api.readSync();
+    setPaused(false);
     await sync("asked");
     if (!pending) toast(t("綁定完成，之後會自動同步。"));
   };
@@ -181,10 +192,18 @@ export async function startSync({ guard, say, toast, onChange, onDownload, onCon
     if (!token) throw new Error(t("照片裡找不到 QR 碼。請對準電腦上的 QR 碼，再拍一次。"));
     await connectPhone(token);
   });
-  $("sync-now").onclick = guard(() => sync("asked"));
+  $("sync-auto").onclick = guard(async () => {
+    say("");
+    setPaused(!isPaused);
+    failure = "";
+    show();
+    if (isPaused) toast(t("已解除自動同步，新的修改只會存在這台裝置。"));
+    else await sync("asked");
+  });
   $("sync-stop").onclick = guard(async () => {
     if (!confirm(t("要解除綁定嗎？雲端和這台裝置上的小說都不會被刪除。"))) return;
     await api.disconnectSync();
+    setPaused(false);
     connection = null;
     failure = "";
     show();

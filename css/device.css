@@ -81,11 +81,12 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #sync-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .75rem; }
 #sync-head h2 { margin: 0; }
 #sync-status { min-height: 1.6rem; margin: 0 0 0 auto; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
-#sync-status.synced::after { content: "✓"; margin-left: .4rem; color: var(--accent); font-size: 1.2rem; font-weight: 700; line-height: 1; }
-#sync-on > .row { margin-top: 0; }
+#sync-status.synced::after { content: ""; display: inline-block; width: 1.35rem; height: 1.35rem; margin-left: .3rem; vertical-align: -.35rem; background: color-mix(in srgb, var(--accent) 75%, var(--paper)); mask: url("../icons/check.svg") center / contain no-repeat; }
+#sync-on > .row { align-items: center; margin-top: 0; }
 #sync-leave { display: flex; flex: 1 1 18rem; align-items: center; gap: .75rem; }
 #sync-leave p { margin: 0; }
-#sync-stop { flex: none; border-color: color-mix(in srgb, var(--error) 30%, var(--paper)); background: color-mix(in srgb, var(--error) 13%, var(--paper)); color: var(--error); }
+#sync-stop { flex: none; }
+.undo { border-color: color-mix(in srgb, var(--error) 30%, var(--paper)); background: color-mix(in srgb, var(--error) 13%, var(--paper)); color: var(--error); }
 #sync-form { align-items: center; }
 #sync-form > .primary { margin: 0; }
 #sync-token { flex: 1; min-width: 10rem; margin: 0; }

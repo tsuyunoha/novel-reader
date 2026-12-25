@@ -267,7 +267,7 @@
       </div>
       <div id="sync-on" hidden>
         <p id="sync-failure" class="warn" role="alert" hidden></p>
-        <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><div id="sync-leave"><button id="sync-stop">解除綁定</button><p class="hint">解除綁定後，雲端的資料不會被刪除。</p></div></div>
+        <div class="row"><button id="sync-share">連接另一台裝置</button><button class="undo" id="sync-auto">解除自動同步</button><div id="sync-leave"><button class="undo" id="sync-stop">解除綁定</button><p class="hint">解除綁定後，雲端的資料不會被刪除。</p></div></div>
         <div class="box" id="sync-code" hidden>
           <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「綁定與匯出」按「掃描 QR 碼連接」。</p>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
@@ -399,6 +399,18 @@
     <details><summary>「AI 設定」右邊的電池是什麼？</summary><p>估計今天還能免費翻譯幾次。用完後會改用較低階的模型，隔天會重新計算。</p></details>
     <details><summary>已經有別處翻好的譯文？</summary><p>到「貼上譯文」一次貼上，或選擇 txt、md 檔，會自動分成一話一話。</p></details>
     <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「綁定與匯出」綁定 GitHub 帳號，每台裝置就會有相同的書庫和閱讀進度。也可以按「匯出全部小說」存成一個檔案，再到另一台裝置匯入。</p></details>
+    <details><summary>解除綁定後，要怎麼再次綁定？</summary>
+      <p>小說還在 GitHub 上，重新產生一把鑰匙（token）貼回來，就會全部回來。</p>
+      <ol>
+        <li><a href="https://github.com/settings/personal-access-tokens/new?name=novel-reader&amp;expires_in=none&amp;contents=write" target="_blank" rel="noreferrer">重新產生鑰匙</a>。GitHub 會先確認身分。</li>
+        <li>如果 <strong>Token name</strong> 說名稱已經用過，在後面加個數字，例如 novel-reader-2。</li>
+        <li>往下捲到頁面中間的 <strong>Repository access</strong>。</li>
+        <li>選 <strong>Only select repositories</strong>，再從選單選 <strong>novel-library</strong>。</li>
+        <li>按最下面的 <strong>Generate token</strong>，複製 github_pat_ 開頭的鑰匙。</li>
+        <li>回到<a href="#backup">綁定與匯出</a>，把鑰匙貼到「新手教學」最下面的框框，按「開始綁定」。</li>
+      </ol>
+      <p>另一台裝置還綁定著的話更簡單：在那一台按「連接另一台裝置」，手機掃描 QR 碼就好，電腦則按「複製鑰匙」再貼過來。</p>
+    </details>
     <details><summary>可以用滑的嗎？</summary><p>可以。在「新增與管理」左右滑會換到隔壁的分頁；閱讀時往右滑會打開書庫，往左滑會收起來。</p><p class="for-keys">用滑鼠時，按住左右拖曳就好。想選取文字的話，按住一下再拖。</p></details>
     <details><summary>怎麼調整字型、大小和顏色？</summary><p>按左側右上角的齒輪，可以改字型、字體大小、每行字數、圖片大小和主題。</p><p class="for-keys">閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。</p></details>
     <details><summary>沒有網路時可以看嗎？</summary><p>可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。</p></details>

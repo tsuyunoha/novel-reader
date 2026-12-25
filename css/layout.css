@@ -94,6 +94,8 @@ form > .primary { margin-top: 1.5rem; }
 
 #view-help details { padding: .75rem 0; border-bottom: 1px solid var(--line); }
 #view-help p { margin: .5rem 0 0; }
+#view-help ol { margin: .5rem 0 0; padding-left: 1.5rem; }
+#view-help li { margin: .4rem 0; }
 
 .drop { margin-top: 1.5rem; padding: 3rem 1.5rem; border: 2px dashed var(--line); border-radius: 10px; text-align: center; }
 .drop p { margin: 0 0 1rem; }
