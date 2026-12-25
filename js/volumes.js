@@ -39,6 +39,9 @@ export function numberContents(contents) {
   return isFound && fits ? entries : [];
 }
 
+// 放圖片的那一章，每個來源取的名稱都不同
+const PICTURES = /插[圖图畫画絵]|挿絵|口絵|彩[頁页圖图插]|[圖图]片|illust|삽화/i;
+
 // 兩個標題有多少字相同，0 到 1
 function likeness(a, b) {
   const rest = [...b];
@@ -62,7 +65,7 @@ function listGroups(entries) {
   return groups;
 }
 
-// 把書庫裡的每一份對到目錄。items 依目前的順序排好，每一項是 {no, title, version, sure}，version 是 null 代表目前的版本。
+// 把書庫裡的每一份對到目錄。items 依目前的順序排好，每一項是 {no, title, version, sure, isPictures}，version 是 null 代表目前的版本。
 // 回傳 {places, matched}：places 是每一項的新位置，null 是和這份目錄無關的；
 // special 是標題不像「序章」「後記」那樣重複出現的有幾項，matched 是其中和目錄相同的有幾項
 export function placeItems(items, entries) {
@@ -127,6 +130,12 @@ export function placeItems(items, entries) {
       put(i, near.find(({ no }) => no === items[i].no) ?? near[0] ?? free[0] ?? same(i)[0]);
     }
 
+    // 目錄寫「插圖」，書庫裡可能叫「插畫」「彩頁」，或看內容才知道全部是圖片
+    const drawings = group.entries.filter((entry) => PICTURES.test(entry.title) && !used.has(entry));
+    for (const i of mains.filter((k) => !places[k] && (PICTURES.test(items[k].title) || items[k].isPictures))) {
+      if (drawings.length) put(i, drawings.shift());
+    }
+
     // 標題有幾個字不同（例如簡體和繁體）：先找最像的，再看前後兩篇之間是不是剛好剩這幾篇
     // 舊版本已經對到的，目前的版本只是標題翻得不同，就是同一篇
     for (const i of mains.filter((k) => !places[k])) {
@@ -148,6 +157,10 @@ export function placeItems(items, entries) {
       if (gap.length === to - from) gap.forEach((entry, k) => put(mains[from + k], entry));
       from = to;
     }
+    // 整卷只剩一篇對不上，目錄也剛好只剩一篇，就是它，不管現在排在哪裡
+    const lost = mains.filter((i) => !places[i]);
+    const unused = group.entries.filter((entry) => !used.has(entry));
+    if (lost.length === 1 && unused.length === 1) put(lost[0], unused[0]);
   }
 
   // 目錄上沒有的，接在那一卷的最後。同一話的舊版本跟著目前的版本走

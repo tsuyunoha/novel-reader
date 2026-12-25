@@ -13,7 +13,7 @@ import { siteUrl as bookUrl } from "../links.js";
 import { volumePlace } from "../split.js";
 import { t } from "../i18n.js";
 import { hasVolumes, numberContents } from "../volumes.js";
-import { readPicture, removePictures } from "../pictures.js";
+import { listPictures, readPicture, removePictures } from "../pictures.js";
 import { UserError } from "./errors.js";
 import * as store from "./store.js";
 import { escapeRegExp, splitLines, timeName, timeText } from "./text.js";
@@ -90,7 +90,8 @@ function summary(path) {
 }
 
 function summarize(text) {
-  const { title, fields } = parseFields(splitText(text).head);
+  const { head, body } = splitText(text);
+  const { title, fields } = parseFields(head);
   let sure;
   if ("話數" in fields) sure = Object.keys(CONFIRMED).find((origin) => CONFIRMED[origin] === fields.話數) ?? "";
   else sure = fields.網址 && fields.翻譯 !== PASTED ? "page" : ""; // 舊版工具存的：AI 翻譯的一定來自網頁
@@ -100,6 +101,7 @@ function summarize(text) {
     // 話數的依據：page 複製的網頁、manual 使用者填的、keep 和目錄不同但使用者要保留、空字串還沒確認
     sure,
     page_no: fields[PAGE_NO] ? Number(fields[PAGE_NO]) : null,
+    isPictures: listPictures(body).length > 0 && removePictures(body).trim().length < 50, // 幾乎只有圖片的一章
   };
 }
 
