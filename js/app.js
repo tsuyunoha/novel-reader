@@ -93,6 +93,7 @@ export async function showDownload() {
 
 // 第一次用瀏覽器打開，或從手機掃 QR 碼進來時，直接說明怎麼安裝
 function offerInstall() {
+  if (location.hash.startsWith("#receive/")) return; // 正要匯入別人分享的小說
   const isAsked = new URLSearchParams(location.search).has("install");
   if (isAsked) history.replaceState(null, "", location.pathname + location.hash);
   if (howToInstall() && (isAsked || localStorage.getItem("install") !== "later")) openInstall();

@@ -4,6 +4,7 @@ import { api } from "./api.js";
 import { $ } from "./dom.js";
 import { saveFile } from "./files.js";
 import { adoptSettings } from "./preferences.js";
+import { showShare } from "./share.js";
 import { isBackedUp, isSyncing } from "./sync.js";
 
 export async function showReminder() {
@@ -66,13 +67,21 @@ function watchDrop(onDrop) {
 }
 
 export function startBackup({ guard, toast, onOpened }) {
-  $("backup").onclick = guard(async () => {
+  const create = () => api.createBackup({
+    reading: JSON.parse(localStorage.getItem("reading") ?? "{}"),
+    place: JSON.parse(localStorage.getItem("last-read") ?? "null"),
+  });
+  $("backup").onclick = () => $("backup-dialog").showModal();
+  $("backup-close").onclick = () => $("backup-dialog").close();
+  $("backup-qr").onclick = guard(async () => {
+    $("backup-dialog").close();
+    await showShare(t("用 QR 碼匯入全部小說"), create);
+  });
+  $("backup-file").onclick = guard(async () => {
+    $("backup-dialog").close();
     $("backup").disabled = true;
     try {
-      const backup = await api.createBackup({
-        reading: JSON.parse(localStorage.getItem("reading") ?? "{}"),
-        place: JSON.parse(localStorage.getItem("last-read") ?? "null"),
-      });
+      const backup = await create();
       if (!await saveFile(backup)) return;
       await api.markBackup(backup.mark);
       toast(t("已匯出成「{0}」。", backup.name));
@@ -112,6 +121,10 @@ export function startBackup({ guard, toast, onOpened }) {
   $("restore-close").onclick = () => $("restore-dialog").close();
   $("restore-file").onchange = $("restore-files").onchange = restore;
 
+  $("export-qr").onclick = guard(async () => {
+    $("export-dialog").close();
+    await showShare(t("用 QR 碼分享《{0}》", exportedTitle), () => api.exportBook(exported, "zip"));
+  });
   $("export-close").onclick = () => $("export-dialog").close();
   for (const button of $("export-dialog").querySelectorAll("[value]")) {
     button.onclick = guard(async () => {
@@ -120,6 +133,7 @@ export function startBackup({ guard, toast, onOpened }) {
       if (await saveFile(file)) toast(t("已匯出成「{0}」。", file.name));
     });
   }
+  return openFiles;
 }
 
 // 匯入時採用檔案裡的閱讀設定和讀到的位置
@@ -131,9 +145,11 @@ export function adoptPreferences({ reading, place }) {
 // 書名下面的「匯出」和「刪除」
 
 let exported = ""; // 正在選格式的小說
+let exportedTitle = "";
 
 export function askExport({ id, title }) {
   exported = id;
+  exportedTitle = title;
   $("export-title").textContent = t("匯出《{0}》", title);
   $("export-dialog").showModal();
 }

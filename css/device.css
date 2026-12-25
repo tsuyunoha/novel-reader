@@ -57,6 +57,10 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 .card h2 { margin: 0 0 .75rem; color: var(--accent); font-size: 1.2rem; }
 #view-backup .row { flex-wrap: wrap; margin-top: 1.25rem; }
 #add-lead { margin: 0 0 1.5rem; }
+#import-scan { display: block; margin: .75rem auto 0; }
+html:not(.touch) #import-scan { display: none; }
+#export-qr { margin-left: .4rem; }
+#share-qr { margin-inline: auto; }
 .drop .paste-button { margin-bottom: 1rem; }
 .paste-button { min-width: 10rem; padding-block: .75rem; font-size: 1.1rem; }
 
@@ -90,9 +94,9 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #sync-form { align-items: center; }
 #sync-form > .primary { margin: 0; }
 #sync-token { flex: 1; min-width: 10rem; margin: 0; }
-#sync-secret { margin-bottom: .6rem; color: var(--error); font-size: .9rem; }
-#sync-qr { width: min(26rem, 100%); padding: 2.25rem; border-radius: 1rem; background: #fff; }
-#sync-qr svg { display: block; width: 100%; height: auto; }
+.secret { margin-bottom: .6rem; color: var(--error); font-size: .9rem; }
+.qr { width: min(26rem, 100%); padding: 2.25rem; border-radius: 1rem; background: #fff; }
+.qr svg { display: block; width: 100%; height: auto; }
 #scan-video { display: block; width: 100%; height: min(60dvh, 32rem); border-radius: .75rem; background: #000; object-fit: cover; }
 #scan-video[hidden] { display: none; }
 
@@ -103,7 +107,7 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
   #sync-status { flex: 1 0 100%; text-align: right; } /* 固定在下一行，同步時版面才不會跳動 */
   .drop { padding: 1.5rem 1rem; }
   .tabs { column-gap: 1.1rem; }
-  :root[lang="zh-Hant"] .tabs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }
+  :root[lang="zh-Hant"] .tabs { display: grid; grid-template-columns: repeat(3, 1fr); justify-items: center; }
   #guide > li { padding-left: 2.6rem; }
   #where { right: 1rem; max-width: calc(100vw - 5.5rem); }
   #message { flex-wrap: wrap; }

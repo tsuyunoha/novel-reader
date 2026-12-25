@@ -9,6 +9,7 @@ import { identifyBooks } from "./identify.js";
 import * as library from "./library.js";
 import { savePasted } from "./paste.js";
 import * as pictures from "./pictures.js";
+import * as share from "./share.js";
 import * as source from "./source.js";
 import * as store from "./store.js";
 import * as sync from "./sync.js";
@@ -72,6 +73,9 @@ const actions = {
   connectSync: sync.connect,
   disconnectSync: sync.disconnect,
   sync: sync.run,
+  uploadShare: sync.uploadShare,
+  linkShare: sync.linkShare,
+  downloadShare: share.download,
 
   listFonts: fonts.listFonts,
   readFont: fonts.readFont,

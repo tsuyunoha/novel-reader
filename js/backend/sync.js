@@ -8,6 +8,7 @@ import * as github from "./github.js";
 import * as library from "./library.js";
 import { mergeBook } from "./merge.js";
 import * as pictures from "./pictures.js";
+import * as share from "./share.js";
 import * as store from "./store.js";
 
 const CONNECTION = "同步設定.json"; // 含有鑰匙，不可以放進備份
@@ -59,6 +60,20 @@ export const disconnect = () => store.change(() => {
   store.remove(CONNECTION);
   store.remove(BASE);
 });
+
+// 用 QR 碼分享
+const withConnection = (action) => async (value) => {
+  const connection = store.readJson(CONNECTION);
+  if (!connection) throw new UserError("用 QR 碼分享要先綁定 GitHub 帳號，檔案才有地方暫放。");
+  try {
+    return await action(connection, value);
+  } catch (error) {
+    if (error instanceof NetworkError && !error.status) throw new UserError("上傳失敗，請確認網路後再試一次。");
+    throw explain(error);
+  }
+};
+export const uploadShare = withConnection(share.upload);
+export const linkShare = withConnection(share.link);
 
 function explain(error) {
   if (!(error instanceof NetworkError)) return error;

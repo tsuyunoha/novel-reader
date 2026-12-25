@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 只允許連到翻譯、查譯名、查書名和同步的網站，金鑰和小說不會送到別的地方 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com/novelapi/api/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com/novelapi/api/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://raw.githubusercontent.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fbf9f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -244,7 +244,6 @@
         <div class="for-touch box">
           <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機掃描畫面上的 QR 碼。</p>
           <button class="primary" id="sync-scan">掃描 QR 碼連接</button>
-          <input id="sync-photo" type="file" accept="image/*" capture="environment" hidden>
         </div>
         <details class="box" id="sync-setup" open>
           <summary>新手教學：三個步驟</summary>
@@ -271,8 +270,8 @@
         <div class="box" id="sync-code" hidden>
           <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「綁定與匯出」按「掃描 QR 碼連接」。</p>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
-          <p id="sync-secret">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
-          <div id="sync-qr"></div>
+          <p class="secret">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
+          <div class="qr" id="sync-qr"></div>
         </div>
       </div>
       <p class="promise"><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p>
@@ -297,6 +296,7 @@
       <div class="drop" id="drop">
         <p class="for-keys">把檔案或資料夾拖到這裡</p>
         <button class="primary for-touch" id="restore">選擇檔案（可多選）</button>
+        <button class="for-touch" id="import-scan">掃描 QR 碼匯入</button>
         <button class="primary for-keys" id="restore-any">選擇檔案或資料夾</button>
       </div>
       <input id="restore-file" type="file" multiple hidden>
@@ -468,19 +468,41 @@
 <dialog id="export-dialog" aria-labelledby="export-title">
   <h2 id="export-title"></h2>
   <div class="export-types">
-    <div><button class="primary" value="epub">電子書（epub）</button><p class="hint">用來閱讀。一章一頁，有目錄和插圖，用手機的「書籍」或 Google Play 圖書打開。</p></div>
+    <div><button class="primary" value="epub">電子書（epub）</button> <button id="export-qr">用 QR 碼分享</button><p class="hint">用來閱讀。一章一頁，有目錄和插圖，用手機的「書籍」或 Google Play 圖書打開。</p><p class="hint">QR 碼分享：對方掃描後，按一下就能存進自己的書庫。</p></div>
     <div><button value="md">文字檔（md）</button><p class="hint">用來修改。所有章節在同一個檔案，用記事本就能打開，沒有插圖。</p></div>
     <div><button value="zip">完整備份（zip）</button><p class="hint">用來保存。包含插圖、舊版本和名詞對照表，一章一個文字檔，可以再匯入。</p></div>
   </div>
   <div class="row"><button id="export-close">關閉</button></div>
 </dialog>
 
+<dialog id="backup-dialog" aria-labelledby="backup-title">
+  <h2 id="backup-title">匯出全部小說</h2>
+  <div class="export-types">
+    <div><button class="primary" id="backup-file">匯出成檔案</button><p class="hint">存成一個 zip，由您自己保管，可以再匯入。</p></div>
+    <div><button id="backup-qr">顯示 QR 碼</button><p class="hint">用另一台裝置掃描，就能直接匯入。</p></div>
+  </div>
+  <div class="row"><button id="backup-close">關閉</button></div>
+</dialog>
+
+<dialog id="share-dialog" aria-labelledby="share-title">
+  <h2 id="share-title"></h2>
+  <p id="share-status" role="status"></p>
+  <div id="share-code" hidden>
+    <p><strong>已經有 App：</strong>打開 App，到「匯入小說」按「掃描 QR 碼匯入」。</p>
+    <p><strong>還沒有 App：</strong>用手機的相機掃描，會打開網頁並匯入。</p>
+    <p class="secret">掃描到的人都能下載，也會看到您的 GitHub 名稱。關閉後，QR 碼過幾分鐘就會失效。</p>
+    <div class="qr" id="share-qr"></div>
+  </div>
+  <div class="row"><button id="share-close">關閉</button></div>
+</dialog>
+
 <dialog id="scan-dialog" aria-labelledby="scan-title">
-  <h2 id="scan-title">對準電腦上的 QR 碼</h2>
+  <h2 id="scan-title">對準 QR 碼</h2>
   <video id="scan-video" playsinline muted></video>
-  <p id="scan-hint">對到就會自動連接，不用按快門，也不用靠很近。</p>
+  <p id="scan-hint">對到就會自動完成，不用按快門，也不用靠很近。</p>
   <p id="scan-failed" hidden>沒有辦法使用相機。請在手機的設定裡允許使用相機，或改用拍照。</p>
   <div class="row"><button id="scan-photo">改用拍照</button><button id="scan-close">取消</button></div>
+  <input id="scan-file" type="file" accept="image/*" capture="environment" hidden>
 </dialog>
 
 <dialog id="large-dialog" aria-labelledby="large-title">

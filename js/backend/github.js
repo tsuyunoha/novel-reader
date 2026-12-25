@@ -20,16 +20,16 @@ export async function blobId(content) {
 }
 
 // connection 是 {token, repo: "帳號/專案"}
-async function call({ token }, path, { method = "GET", body, isRaw = false, isBinary = false } = {}) {
+async function call({ token }, path, { method = "GET", body, isRaw = false, isBinary = false, accept = "application/vnd.github+json", timeout } = {}) {
   let response;
   try {
     response = await fetch(API + path, {
       method,
       cache: "no-store",
-      signal: AbortSignal.timeout(body && JSON.stringify(body).length > 100_000 ? UPLOAD_TIMEOUT : TIMEOUT),
+      signal: AbortSignal.timeout(timeout ?? (body && JSON.stringify(body).length > 100_000 ? UPLOAD_TIMEOUT : TIMEOUT)),
       headers: {
         Authorization: `Bearer ${token}`,
-        Accept: isRaw || isBinary ? "application/vnd.github.raw+json" : "application/vnd.github+json",
+        Accept: isRaw || isBinary ? "application/vnd.github.raw+json" : accept,
         ...(body && { "Content-Type": "application/json" }),
       },
       body: body && JSON.stringify(body),
@@ -193,3 +193,27 @@ export async function commitBytes(connection, parent, added, removed, message) {
   const tree = (await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { base_tree: base, tree: entries } })).sha;
   return publish(connection, parent, tree, message);
 }
+
+// 用 QR 碼分享的檔案
+
+const SHARED = "share.zip";
+const SHARED_BRANCH = "share"; // 和書庫分開。每次都換掉前一次的，不會越存越多
+const SHARED_TIMEOUT = 600_000;
+
+export async function putShared(connection, bytes) {
+  const { repo } = connection;
+  await readHead(connection); // 剛建立的倉庫是空的，要先有第一個提交
+  const { sha: blob } = await call(connection, `/repos/${repo}/git/blobs`, { method: "POST", body: { content: toBase64(bytes), encoding: "base64" }, timeout: SHARED_TIMEOUT });
+  const { sha: tree } = await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { tree: [{ path: SHARED, mode: "100644", type: "blob", sha: blob }] } });
+  const { sha } = await call(connection, `/repos/${repo}/git/commits`, { method: "POST", body: { message: "用 QR 碼分享", tree, parents: [] } });
+  try {
+    await call(connection, `/repos/${repo}/git/refs/heads/${SHARED_BRANCH}`, { method: "PATCH", body: { sha, force: true } });
+  } catch (error) {
+    if (!isStatus(error, 404, 422)) throw error;
+    await call(connection, `/repos/${repo}/git/refs`, { method: "POST", body: { ref: `refs/heads/${SHARED_BRANCH}`, sha } });
+  }
+  return sha;
+}
+
+// 不用鑰匙就能下載的網址，GitHub 過幾分鐘就會讓它失效
+export const sharedUrl = async (connection, commit) => (await call(connection, `/repos/${connection.repo}/contents/${SHARED}?ref=${commit}`, { accept: "application/vnd.github.object+json" })).download_url;

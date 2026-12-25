@@ -6,7 +6,8 @@ import { progress } from "./backend/sync.js";
 import { isTouch } from "./device.js";
 import { $ } from "./dom.js";
 import { readLastPlace } from "./keys.js";
-import { scanKey } from "./scan.js";
+import { readKey } from "./qr.js";
+import { scan } from "./scan.js";
 
 const EVERY = 15_000; // 看得到畫面的時候，多久檢查一次別台裝置
 const EVERY_HIDDEN = 60_000; // 切到別的視窗時
@@ -174,23 +175,11 @@ export async function startSync({ guard, say, toast, onChange, onDownload, onCon
     await connect(token);
     $("sync-token").value = "";
   });
-  const connectPhone = async (token) => {
+  $("sync-scan").onclick = guard(async () => {
+    const token = await scan(readKey);
+    if (!token) return;
     await connect(token);
     if (!pending) await onConnect();
-  };
-  $("sync-scan").onclick = guard(async () => {
-    const { key, isPhoto } = await scanKey();
-    if (isPhoto) $("sync-photo").click();
-    if (key) await connectPhone(key);
-  });
-  $("sync-photo").onchange = guard(async () => {
-    const [photo] = $("sync-photo").files;
-    if (!photo) return;
-    const { readKey } = await import("./qr.js");
-    const token = await readKey(photo);
-    $("sync-photo").value = "";
-    if (!token) throw new Error(t("照片裡找不到 QR 碼。請對準電腦上的 QR 碼，再拍一次。"));
-    await connectPhone(token);
   });
   $("sync-auto").onclick = guard(async () => {
     say("");

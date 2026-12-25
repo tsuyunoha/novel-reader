@@ -17,6 +17,7 @@ import { contentsUrl, ncodeOf, siteUrl } from "./links.js";
 import { readPicture } from "./pictures.js";
 import { showPreferences, startPreferences } from "./preferences.js";
 import { parseChapters, readFiles, VOLUME_SIZE, volumePlace } from "./split.js";
+import { startShare } from "./share.js";
 import { startSync } from "./sync.js";
 import { countContents, neededPages, pageLinks } from "./toc.js";
 import { languageOf } from "./detect.js";
@@ -973,7 +974,8 @@ const route = guard(async () => {
 addEventListener("translated", () => showUsage(state.usage));
 
 let routing;
-addEventListener("hashchange", () => { routing = route(); });
+let receiveShare = () => {}; // 網址是別人分享的 QR 碼時，打開匯入
+addEventListener("hashchange", () => { routing = route().then(() => receiveShare()); });
 
 async function go(hash) {
   if (location.hash === hash) return route();
@@ -988,7 +990,7 @@ startGlossary({ guard, toast, startQueue, refresh });
 startUsage();
 startSwipe({ go, setNav });
 startLanguages(guard);
-startBackup({ guard, toast, onOpened: showImport });
+const openFiles = startBackup({ guard, toast, onOpened: showImport });
 await startApp();
 state = await api.readState();
 await startPreferences(); // 字型載入後才排版，才能準確回到上次讀的地方
@@ -1012,3 +1014,5 @@ await guard(async () => {
   toast(describeMoves(moves));
 })();
 await startSync({ guard, say, toast, onChange: showSynced, onDownload: guard(refresh), onConnect: showConnected });
+receiveShare = startShare({ guard, toast, go: async (hash) => { setNav(false); await go(hash); }, openFiles });
+await receiveShare();
