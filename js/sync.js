@@ -1,4 +1,4 @@
-// 自動同步的畫面，以及什麼時候要同步
+// 綁定 GitHub 和自動同步的畫面，以及什麼時候要同步
 import { locale, t } from "./i18n.js";
 import { api } from "./api.js";
 import { watchLibrary } from "./backend/index.js";
@@ -61,6 +61,7 @@ function checkPending(isAsked) {
 export const isSyncing = () => Boolean(connection);
 
 function show() {
+  $("sync-title").textContent = isSyncing() ? t("已綁定 GitHub（{0}）", connection.repo.split("/")[0]) : t("綁定 GitHub 帳號");
   $("sync-off").hidden = isSyncing();
   $("sync-on").hidden = !isSyncing();
   $("sync-alert").hidden = !isSyncing() || !failure;
@@ -148,7 +149,7 @@ export async function startSync({ guard, say, toast, onChange, onDownload, onCon
     await api.connectSync(token);
     connection = await api.readSync();
     await sync("asked");
-    if (!pending) toast(t("同步完成，之後會自動同步。"));
+    if (!pending) toast(t("綁定完成，之後會自動同步。"));
   };
   $("sync-form").onsubmit = guard(async (event) => {
     event.preventDefault();
@@ -176,7 +177,7 @@ export async function startSync({ guard, say, toast, onChange, onDownload, onCon
   });
   $("sync-now").onclick = guard(() => sync("asked"));
   $("sync-stop").onclick = guard(async () => {
-    if (!confirm(t("要停止同步嗎？這台裝置和 GitHub 上的小說都會留著。"))) return;
+    if (!confirm(t("要解除綁定嗎？雲端和這台裝置上的小說都不會被刪除。"))) return;
     await api.disconnectSync();
     connection = null;
     failure = "";

@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- 只允許連到翻譯、查譯名、查書名和同步的網站，金鑰和小說不會送到別的地方 -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://api.syosetu.com/novelapi/api/; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com https://generativelanguage.googleapis.com https://api.anthropic.com https://api.openai.com https://ja.wikipedia.org https://zh.wikipedia.org; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#fbf9f3">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="輕小說">
@@ -102,7 +103,7 @@
   <header id="manage" hidden>
     <h1>新增與管理</h1>
     <div class="tabs">
-      <a href="#backup">同步與匯出</a>
+      <a href="#backup">綁定與匯出</a>
       <a href="#import">匯入小說</a>
       <a href="#paste">貼上譯文</a>
       <a href="#add">AI 翻譯</a>
@@ -233,10 +234,10 @@
 
   <section id="view-backup" hidden>
     <section class="card">
-      <h2>自動同步</h2>
+      <h2 id="sync-title">綁定 GitHub 帳號</h2>
       <div id="sync-off">
-        <p>設定一次免費的 GitHub 鑰匙，電腦和手機就會自動同步，在電腦看到一半，拿起手機就能接著看。</p>
-        <p class="warn"><strong>還沒設定時，小說只存在這台裝置。</strong>清除瀏覽資料、移除 App 或換手機，小說就會不見。設定好之後，GitHub 會多存一份，換裝置也能拿回來。</p>
+        <p>設定一次免費的 GitHub 鑰匙，小說就會自動備份到雲端，電腦和手機也會自動同步。在電腦看到一半，拿起手機就能接著看。</p>
+        <p class="warn"><strong>還沒綁定時，小說只存在這台裝置。</strong>清除瀏覽資料、移除 App 或換手機，小說就會不見。綁定之後，GitHub 會多存一份，換裝置也能拿回來。</p>
         <div class="for-touch box">
           <p>電腦已經設定好的話，在電腦按「連接另一台裝置」，再用這支手機掃描畫面上的 QR 碼。</p>
           <button class="primary" id="sync-scan">掃描 QR 碼連接</button>
@@ -258,14 +259,15 @@
               <p class="hint">如果看到一長串 repo、workflow 的勾選框，就是開到舊的頁面，請再按一次「產生鑰匙」。</p>
             </li>
           </ol>
-          <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始同步</button></form>
+          <form id="sync-form" class="row"><input id="sync-token" type="password" autocomplete="off" required aria-label="GitHub 鑰匙" placeholder="github_pat_…"><button class="primary">開始綁定</button></form>
         </details>
       </div>
       <div id="sync-on" hidden>
         <p id="sync-status" role="status"></p>
-        <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
+        <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">解除綁定</button></div>
+        <p class="hint">解除綁定後，雲端的資料不會被刪除。</p>
         <div class="box" id="sync-code" hidden>
-          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與匯出」按「掃描 QR 碼連接」。</p>
+          <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「綁定與匯出」按「掃描 QR 碼連接」。</p>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
           <p id="sync-secret">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
           <div id="sync-qr"></div>
@@ -276,7 +278,7 @@
     </section>
     <section class="card">
       <h2>匯出全部小說</h2>
-      <p>把書庫存成一個檔案，由您自己保管，例如放到 iCloud 或 Google 雲端硬碟。這裡不會自動幫您備份，要自動保存請用上面的「自動同步」。</p>
+      <p>把書庫存成一個檔案，由您自己保管，例如放到 iCloud 或 Google 雲端硬碟。這裡不會自動幫您備份，要自動保存請在上面綁定 GitHub 帳號。</p>
       <p id="backup-status" class="hint"></p>
       <button class="primary" id="backup">匯出全部小說</button>
     </section>
@@ -394,7 +396,7 @@
     <details><summary>角色名字翻得不對，或前後不一樣？</summary><p>在書名下面的「名詞對照表」修改，按「儲存」後，可以一起更新已經翻好的章節。</p></details>
     <details><summary>「AI 設定」右邊的電池是什麼？</summary><p>估計今天還能免費翻譯幾次。用完後會改用較低階的模型，隔天會重新計算。</p></details>
     <details><summary>已經有別處翻好的譯文？</summary><p>到「貼上譯文」一次貼上，或選擇 txt、md 檔，會自動分成一話一話。</p></details>
-    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「同步與匯出」打開自動同步，每台裝置就會有相同的書庫和閱讀進度。也可以按「匯出全部小說」存成一個檔案，再到另一台裝置匯入。</p></details>
+    <details><summary>小說存在哪裡？怎麼搬到別的裝置？</summary><p>存在這台裝置裡。到「綁定與匯出」綁定 GitHub 帳號，每台裝置就會有相同的書庫和閱讀進度。也可以按「匯出全部小說」存成一個檔案，再到另一台裝置匯入。</p></details>
     <details><summary>可以用滑的嗎？</summary><p>可以。在「新增與管理」左右滑會換到隔壁的分頁；閱讀時往右滑會打開書庫，往左滑會收起來。</p><p class="for-keys">用滑鼠時，按住左右拖曳就好。想選取文字的話，按住一下再拖。</p></details>
     <details><summary>怎麼調整字型、大小和顏色？</summary><p>按左側右上角的齒輪，可以改字型、字體大小、每行字數、圖片大小和主題。</p><p class="for-keys">閱讀時按上下鍵捲動，左右鍵換話，Esc 收起或打開左側。</p></details>
     <details><summary>沒有網路時可以看嗎？</summary><p>可以。打開過一次之後，沒有網路也能打開和閱讀。只有翻譯需要網路。</p></details>
