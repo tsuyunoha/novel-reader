@@ -18,7 +18,7 @@ import { readPicture } from "./pictures.js";
 import { showPreferences, startPreferences } from "./preferences.js";
 import { parseChapters, readFiles, volumePlace } from "./split.js";
 import { startSync } from "./sync.js";
-import { neededPages, pageLinks } from "./toc.js";
+import { countContents, neededPages, pageLinks } from "./toc.js";
 import { startSwipe } from "./swipe.js";
 import { showUsage, startUsage } from "./usage.js";
 
@@ -77,13 +77,22 @@ addEventListener("unhandledrejection", (event) => showUnexpected(event.reason));
 
 const findBook = (id) => state.books.find((book) => book.id === id);
 
+let reading = loadLastPlace(); // 正在讀或最後讀的是哪一話，例如 n1234ab/2
+
 // 書架
+
+let shownBook = null;
+let openBooks = new Set(); // 書庫裡展開的小說
 
 async function refresh() {
   state = await api.readState();
   showUsage(state.usage);
   await showReminder();
   const [, currentBook, currentNo] = location.hash.match(/^#([nx]\d\w*)\/(\d+)$/) ?? [];
+  // 只展開正在閱讀的那一部。更新畫面時，使用者自己展開或收起的維持原樣
+  const readingBook = currentBook ?? reading.split("/")[0];
+  if (readingBook !== shownBook) openBooks = new Set([readingBook]);
+  shownBook = readingBook;
   $("books").replaceChildren(...state.books.map((book) => {
     const volumes = Map.groupBy(book.chapters, (chapter) => volumePlace(chapter)?.volume);
     const labelOf = (chapter) => {
@@ -106,8 +115,9 @@ async function refresh() {
         : element("a", { href: `#numbers/${book.id}`, textContent: t("設定來源"), title: t("還沒有設定來源網址") }),
       element("button", { type: "button", textContent: t("匯出"), onclick: () => askExport(book) }),
       element("button", { type: "button", textContent: t("刪除"), onclick: guard(() => remove(book)) }));
-    return element("details", { className: "book", open: !currentBook || book.id === currentBook },
-      element("summary", { title: t("{0}／{1}\n書名來源：{2}", book.original_title, book.author, translateMessage(book.source)) },
+    const onclick = () => { if (openBooks.has(book.id)) openBooks.delete(book.id); else openBooks.add(book.id); };
+    return element("details", { className: "book", open: openBooks.has(book.id) },
+      element("summary", { onclick, title: t("{0}／{1}\n書名來源：{2}", book.original_title, book.author, translateMessage(book.source)) },
         element("span", { className: "book-icon", ariaHidden: "true" }),
         element("span", { textContent: book.title }),
         element("small", { textContent: t("{0} 話", book.chapters.length) })),
@@ -333,11 +343,11 @@ async function checkUrl(url) {
   const ncode = ncodeOf(url);
   if (ncode && ncode !== id) {
     const linked = await linkBook(id, ncode, true);
-    if (linked) await refreshNumbers(linked);
+    if (linked) await refreshNumbers(linked, true);
     return;
   }
-  const isChanged = await saveUrl(id, url);
-  if (ncode || !isChanged) await refreshNumbers(id);
+  await saveUrl(id, url);
+  await refreshNumbers(id, true);
 }
 
 // 存入來源網址，回傳有沒有改變
@@ -362,14 +372,15 @@ $("toc-url").oninput = (event) => {
   if (event.inputType === "insertFromPaste") $("numbers-form").requestSubmit();
 };
 
-// 一鍵刷新：能更正的直接更正。還有依標題推算的章節時，才說明貼哪一頁目錄可以確定
-async function refreshNumbers(id) {
+// 一鍵刷新：能更正的直接更正。還有依標題推算的章節時，才說明貼哪一頁目錄可以確定。
+// isAsked 是使用者按了按鈕，每次都打開可以貼上目錄的視窗
+async function refreshNumbers(id, isAsked = false) {
   const fixed = await fixNumbers(id);
   if (fixed.length) await route();
   const { toc } = await readTarget(id);
   const isLinked = id.startsWith("n");
   const pages = isLinked ? neededPages(guessedChapters(findBook(id), toc).map(({ no }) => no), toc.episodes, toc.total) : [];
-  if (isLinked ? !pages.length : findBook(id).url) {
+  if (!isAsked && (isLinked ? !pages.length : findBook(id).url)) {
     $("toc-dialog").close();
     return toast(fixed.length ? describeMoves(fixed) : t("話數都排好了。"));
   }
@@ -403,10 +414,14 @@ function showTocDialog(id, moves, pages = [], total = null, note = "") {
     toast(t("已保留您填的話數。"));
   });
 
-  $("toc-text").textContent = moves.length ? "" : note + (isLinked
+  const { url } = book;
+  $("toc-text").textContent = moves.length ? "" : note + (isLinked && !pages.length || !isLinked && url
+    ? t("原網站有新的章節，或想重新對照時，打開目錄頁，全選、複製，再貼到下面的框。")
+    : isLinked
     ? t("有些話是依標題推算的，不影響閱讀順序。想和原網站{0}完全一致時，再打開下面的目錄頁。", total ? t("（共 {0} 話）", total) : "")
     : t("《{0}》還沒有設定來源網址，所以依標題的順序排列。想和原網站一致時，請打開這部小說的目錄頁。", book.title));
-  $("toc-pages").replaceChildren(...(isLinked ? pageLinks(id, pages, total) : []));
+  $("toc-pages").replaceChildren(...(pages.length ? pageLinks(id, pages, total)
+    : contentsUrl(url) ? [element("a", { className: "button", href: contentsUrl(url), target: "_blank", rel: "noreferrer", textContent: t("打開目錄頁 ↗") })] : []));
   $("toc-how").hidden = moves.length > 0;
   $("toc-error").textContent = "";
   $("toc-manual").hidden = moves.length > 0;
@@ -420,10 +435,22 @@ $("toc-close").onclick = $("toc-manual").onclick = () => $("toc-dialog").close()
 // 貼上的只有一行網址
 const isUrl = (text) => /^https?:\/\/\S+$/.test(text.trim());
 
+// 貼上其他網站的目錄頁
+async function pasteContents(id, titles) {
+  const episodes = countContents(titles, findBook(id).chapters);
+  if (!episodes) throw new Error(t("這個目錄和書庫裡的章節對不上，請確認是同一部小說。"));
+  await api.saveToc(id, episodes);
+  const fixed = await fixNumbers(id);
+  $("toc-dialog").close();
+  await route();
+  toast(fixed.length ? describeMoves(fixed) : t("話數都排好了。"));
+}
+
 // 在視窗裡貼上目錄或網址
 async function pasteInDialog(clipboard) {
   try {
-    const { toc, text } = readClipboard(await clipboard);
+    const { toc, text, contents } = readClipboard(await clipboard);
+    if (!toc && contents?.length && !$("toc-dialog").dataset.book.startsWith("n")) return await pasteContents($("toc-dialog").dataset.book, contents);
     if (!toc && isUrl(text) && !ncodeOf(text.trim())) {
       await saveUrl($("toc-dialog").dataset.book, text.trim());
       return $("toc-dialog").close();
@@ -511,6 +538,7 @@ watchPaste(guard(async (clipboard) => {
   if ($("toc-dialog").open) return pasteInDialog(clipboard);
   const chapter = readClipboard(await clipboard);
   if (chapter.toc) return pasteToc(chapter.toc);
+  if (!$("view-numbers").hidden && chapter.contents?.length && !numbersBook().startsWith("n")) return pasteContents(numbersBook(), chapter.contents);
   if (!$("view-numbers").hidden) return checkUrl(chapter.text.trim());
   if (isUrl(chapter.text)) {
     const ncode = ncodeOf(chapter.text.trim());
@@ -679,7 +707,7 @@ let pasted = null; // 正在確認的內容：{sources: [{name, text}], page: �
 // 清單要存進的小說：已經有哪些話，以及貼過的目錄
 async function readTarget(id) {
   const ncode = id.startsWith("n") ? id : "";
-  const toc = ncode ? await api.readToc(ncode) : { episodes: {}, serial: true, total: null };
+  const toc = id ? await api.readToc(id) : { episodes: {}, serial: true, total: null };
   toc.episodes = { ...toc.episodes, ...pastedTocs[ncode] };
   const book = findBook(id);
   return { ncode, toc: book ? addEvidence(book, toc) : toc, existing: new Set(book?.chapters.map((chapter) => chapter.no)), saved: book?.chapters ?? [] };
@@ -891,7 +919,6 @@ addEventListener("click", (event) => {
 
 // 依網址的 # 切換畫面
 
-let reading = loadLastPlace(); // 正在讀或最後讀的是哪一話，例如 n1234ab/2
 const canRead = () => { const [id, no] = reading.split("/"); return findBook(id)?.chapters.some((chapter) => chapter.no === Number(no)); };
 
 // 「新增與管理」從第一個分頁開始；有還沒存入的譯文時，直接到「AI 翻譯」
@@ -984,4 +1011,4 @@ await guard(async () => {
   await route();
   toast(describeMoves(moves));
 })();
-await startSync({ guard, say, toast, onChange: showSynced });
+await startSync({ guard, say, toast, onChange: showSynced, onDownload: guard(refresh) });

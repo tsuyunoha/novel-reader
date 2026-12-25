@@ -29,6 +29,7 @@ export async function fetchNovel(ncode) {
 // 使用者貼過的目錄，加上 API 提供的總話數。API 沒有各話標題，所以目錄要由使用者貼上
 export async function readToc(ncode) {
   const episodes = library.hasBook(ncode) ? library.readToc(ncode) : {};
+  if (!ncode.startsWith("n")) return { title: "", episodes, serial: true, total: null }; // 其他網站沒有 API
   try {
     const { title, serial, total } = await fetchNovel(ncode);
     return { title, episodes, serial, total };

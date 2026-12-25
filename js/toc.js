@@ -162,6 +162,18 @@ function matchEpisodes(chapters, { episodes, serial, total }) {
   return result;
 }
 
+// 其他網站的目錄只有標題，依順序當成話數。標題寫的話數和順序固定差幾話時（例如第二頁），照標題的話數。
+// 和書庫裡的 chapters 完全對不上時回傳 null，可能是別部小說的目錄
+export function countContents(titles, chapters) {
+  const numbers = titles.map(headingNumber);
+  const shifts = new Set(numbers.flatMap((number, i) => (number === null ? [] : [number - i - 1])));
+  const [shift] = shifts;
+  const start = shifts.size === 1 && shift > 0 ? shift : 0;
+  const names = new Set(titles.map(normalize));
+  const isSame = chapters.some(({ title }) => names.has(normalize(title)) || (headingNumber(title) !== null && numbers.includes(headingNumber(title))));
+  return isSame ? Object.fromEntries(titles.map((title, i) => [start + i + 1, title])) : null;
+}
+
 // 還需要哪幾頁目錄才能確認這些話數
 export function neededPages(numbers, episodes, total) {
   const pages = new Set(numbers.map((no) => Math.ceil(no / PAGE_SIZE)));

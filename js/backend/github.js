@@ -3,6 +3,7 @@ import { HttpError, NetworkError, UserError } from "./errors.js";
 
 const API = "https://api.github.com";
 const TIMEOUT = 30_000;
+const UPLOAD_TIMEOUT = 180_000; // 手機網路上傳很慢
 const CHUNK = 1_000_000; // 一次送出的字數上限
 const BATCH = 40; // 一次下載幾個檔案
 
@@ -25,7 +26,7 @@ async function call({ token }, path, { method = "GET", body, isRaw = false, isBi
     response = await fetch(API + path, {
       method,
       cache: "no-store",
-      signal: AbortSignal.timeout(TIMEOUT),
+      signal: AbortSignal.timeout(body && JSON.stringify(body).length > 100_000 ? UPLOAD_TIMEOUT : TIMEOUT),
       headers: {
         Authorization: `Bearer ${token}`,
         Accept: isRaw || isBinary ? "application/vnd.github.raw+json" : "application/vnd.github+json",
@@ -85,15 +86,19 @@ export async function hasCommit(connection, commit) {
   }
 }
 
+const sizes = new Map(); // 內容的 SHA-1 → 大小（位元組），列出全部檔案時記下來
+export const sizeOf = (id) => sizes.get(id);
+
 // 全部檔案：路徑 → 內容的 SHA-1
 export async function readTree(connection, commit) {
   const { tree, truncated } = await call(connection, `/repos/${connection.repo}/git/trees/${commit}?recursive=1`);
   if (truncated) throw new UserError("書庫的檔案太多，GitHub 沒有辦法一次列出。");
+  for (const { sha, size } of tree) if (size !== undefined) sizes.set(sha, size);
   return new Map(tree.filter(({ type }) => type === "blob").map(({ path, sha }) => [path, sha]));
 }
 
-// 下載內容，回傳 SHA-1 → 文字
-export async function readBlobs(connection, ids) {
+// 下載內容，回傳 SHA-1 → 文字。每下載一批就呼叫 onRead(已經下載幾個)
+export async function readBlobs(connection, ids, onRead = () => {}) {
   const [owner, name] = connection.repo.split("/");
   const texts = new Map();
   for (let at = 0; at < ids.length; at += BATCH) {
@@ -107,6 +112,7 @@ export async function readBlobs(connection, ids) {
       if (await blobId(text) !== id) text = await call(connection, `/repos/${connection.repo}/git/blobs/${id}`, { isRaw: true });
       texts.set(id, text);
     }));
+    onRead(texts.size);
   }
   return texts;
 }
@@ -150,8 +156,33 @@ function toBase64(bytes) {
   return btoa(text);
 }
 
+// 一次請求就提交很多張圖片。GitHub 限制每小時能建立幾個檔案，一張一張傳很快就會被擋。
+// 同時有別的裝置提交時回傳 null，這個方法不能用時回傳 undefined
+async function commitTogether(connection, parent, added, removed, message) {
+  const { errors, data } = await call(connection, "/graphql", {
+    method: "POST",
+    body: {
+      query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }",
+      variables: { input: {
+        branch: { repositoryNameWithOwner: connection.repo, branchName: connection.branch },
+        expectedHeadOid: parent,
+        message: { headline: message },
+        fileChanges: { additions: added.map(([path, bytes]) => ({ path, contents: toBase64(bytes) })), deletions: removed.map((path) => ({ path })) },
+      } },
+    },
+  });
+  if (errors?.some(({ type }) => type === "STALE_DATA")) return null;
+  return data?.createCommitOnBranch?.commit?.oid;
+}
+
 // 提交圖片。added 是 [路徑, 內容]，removed 是要刪除的路徑
 export async function commitBytes(connection, parent, added, removed, message) {
+  try {
+    const sha = await commitTogether(connection, parent, added, removed, message);
+    if (sha !== undefined) return sha;
+  } catch (error) {
+    if (!(error instanceof HttpError)) throw error;
+  }
   const { repo } = connection;
   const entries = removed.map((path) => ({ path, mode: "100644", type: "blob", sha: null }));
   for (const [path, bytes] of added) {

@@ -2,10 +2,14 @@
 import { locale, t } from "./i18n.js";
 import { api } from "./api.js";
 import { watchLibrary } from "./backend/index.js";
+import { progress } from "./backend/sync.js";
+import { isTouch } from "./device.js";
 import { $ } from "./dom.js";
 import { readLastPlace } from "./keys.js";
 
-const EVERY = 60_000; // 打開著的時候，多久檢查一次別台裝置
+const EVERY = 15_000; // 看得到畫面的時候，多久檢查一次別台裝置
+const EVERY_HIDDEN = 60_000; // 切到別的視窗時
+const ASK_AGAIN = 10_000_000; // 選了「先不要」之後，又多了這麼多才再問
 const AFTER_CHANGE = 3_000; // 修改後等一下再同步，連續修改只同步一次
 const SETTLED = 30_000; // 停在同一個地方多久，才把位置記到 GitHub
 
@@ -14,6 +18,44 @@ let failure = "";
 let running = null;
 let timer;
 let onSynced;
+let onDownloading;
+let pending = 0; // 太大而還沒下載的大小
+
+// 手機和平板可能用行動網路。Android 會告訴網頁是不是 Wi-Fi，iPhone 不會
+const networkType = () => navigator.connection?.type ?? "";
+const knowsNetwork = () => !["", "unknown"].includes(networkType());
+const canDownload = () => !isTouch || ["wifi", "ethernet"].includes(networkType()) || localStorage.getItem("sync-large") === "now";
+
+const toMegabytes = (bytes) => Math.max(1, Math.round(bytes / 1_000_000)).toLocaleString();
+
+function showProgress() {
+  $("sync-progress").hidden = !progress;
+  if (!progress) return;
+  const { isUpload, isPictures, done, total } = progress;
+  const text = isUpload
+    ? isPictures ? t("正在上傳圖片 {0}/{1}，請先不要關閉", done, total) : t("正在上傳小說 {0}/{1}，請先不要關閉", done, total)
+    : isPictures ? t("正在下載圖片 {0}/{1}", done, total) : t("正在下載小說 {0}/{1}", done, total);
+  $("sync-progress").textContent = $("sync-status").textContent = text;
+}
+
+// 要下載的很大時，問使用者現在下載還是等一下
+function askLarge() {
+  $("large-title").textContent = t("這次要下載 {0} MB，要現在同步嗎？", toMegabytes(pending));
+  $("large-wifi").hidden = !knowsNetwork();
+  $("large-unknown").hidden = knowsNetwork();
+  if (!$("large-dialog").open) $("large-dialog").showModal();
+}
+
+function checkPending(isAsked) {
+  if (!pending) {
+    if (localStorage.getItem("sync-large") === "now") localStorage.removeItem("sync-large");
+    localStorage.removeItem("sync-declined");
+    return;
+  }
+  if (canDownload() || document.hidden || document.querySelector("dialog[open]")) return;
+  const isDecided = localStorage.getItem("sync-large") === "wifi" || pending < Number(localStorage.getItem("sync-declined") ?? -ASK_AGAIN) + ASK_AGAIN;
+  if (isAsked || !isDecided) askLarge();
+}
 
 export const isSyncing = () => Boolean(connection);
 
@@ -21,16 +63,20 @@ function show() {
   $("sync-off").hidden = isSyncing();
   $("sync-on").hidden = !isSyncing();
   $("sync-alert").hidden = !isSyncing() || !failure;
+  $("sync-pending").hidden = !isSyncing() || !pending || Boolean(running);
+  $("sync-pending").textContent = t("還有 {0} MB 沒有下載，按這裡選擇", toMegabytes(pending));
   if (!isSyncing()) $("sync-code").hidden = true;
   const time = connection?.time && new Date(connection.time).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
   $("sync-status").textContent = running ? t("正在同步…") : failure || (time ? t("已同步，上次確認是 {0}。", time) : t("還沒有同步過。"));
+  showProgress();
 }
 
 async function syncNow(isSettled) {
   const place = readLastPlace();
   let result = { books: [], place: null };
   try {
-    result = await api.sync(place, isSettled || Date.now() - (place?.time ?? 0) > SETTLED);
+    result = await api.sync(place, isSettled || Date.now() - (place?.time ?? 0) > SETTLED, canDownload());
+    pending = result.pending ?? 0;
     failure = "";
   } catch (error) {
     // 沒有網路很常見，下次會自動再試，不用提醒
@@ -42,6 +88,7 @@ async function syncNow(isSettled) {
     connection = await api.readSync();
   }
   await onSynced(result);
+  if (!failure) checkPending(isSettled === "asked");
 }
 
 // 同時只同步一次。正在同步時又有新的要求，就在結束後再做一次
@@ -62,11 +109,33 @@ async function sync(isSettled = false) {
     show();
     const isAgain = isWaiting;
     isWaiting = false;
-    timer = setTimeout(sync, isAgain ? AFTER_CHANGE : EVERY);
+    timer = setTimeout(sync, isAgain ? AFTER_CHANGE : document.hidden ? EVERY_HIDDEN : EVERY);
   }
 }
 
-export async function startSync({ guard, say, toast, onChange }) {
+export async function startSync({ guard, say, toast, onChange, onDownload }) {
+  onDownloading = onDownload;
+  let shownAt = Date.now();
+  addEventListener("sync-progress", () => {
+    showProgress();
+    // 下載很多小說時，已經下載的先出現在書庫
+    if (!progress || progress.isUpload || progress.isPictures || Date.now() - shownAt < 3000) return;
+    shownAt = Date.now();
+    onDownloading();
+  });
+  const choose = (choice) => guard(async () => {
+    $("large-dialog").close();
+    if (choice === "later") localStorage.setItem("sync-declined", pending);
+    else localStorage.setItem("sync-large", choice);
+    show();
+    if (choice !== "later") await sync();
+  });
+  $("large-now").onclick = choose("now");
+  $("large-wifi").onclick = choose("wifi");
+  $("large-later").onclick = choose("later");
+  $("large-dialog").oncancel = () => localStorage.setItem("sync-declined", pending);
+  $("sync-pending").onclick = askLarge;
+  navigator.connection?.addEventListener?.("change", () => { if (pending && canDownload()) sync(); });
   addEventListener("translated", show);
   onSynced = onChange;
   connection = await api.readSync();
@@ -78,7 +147,7 @@ export async function startSync({ guard, say, toast, onChange }) {
     await api.connectSync(token);
     connection = await api.readSync();
     await sync("asked");
-    toast(t("同步完成，之後會自動同步。"));
+    if (!pending) toast(t("同步完成，之後會自動同步。"));
   };
   $("sync-form").onsubmit = guard(async (event) => {
     event.preventDefault();

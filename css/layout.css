@@ -99,6 +99,8 @@ form > .primary { margin-top: 1.5rem; }
 .drop p { margin: 0 0 1rem; }
 .drop > :last-child { margin-bottom: 0; }
 .drop p { text-wrap: balance; }
+.drop.over { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#toc-how { margin-block: 1rem; padding: 1.5rem 1rem; }
 kbd { padding: .3rem .7rem; border: 1px solid var(--line); border-radius: 6px; background: var(--side); font: inherit; font-size: 1.25rem; }
 
 summary { cursor: pointer; font-weight: 600; }

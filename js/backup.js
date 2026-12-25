@@ -24,6 +24,47 @@ function adoptPlace(place) {
   if (place && (place.time ?? 0) > (current.time ?? 0)) localStorage.setItem("last-read", JSON.stringify(place));
 }
 
+// 拖進來的檔案和資料夾，回傳全部的檔案。資料夾裡的檔案記下路徑，和選擇資料夾時相同
+async function readDropped(transfer) {
+  const list = async (entry) => {
+    if (entry.isFile) {
+      const file = await new Promise((resolve, reject) => { entry.file(resolve, reject); });
+      if (entry.fullPath.lastIndexOf("/") > 0) Object.defineProperty(file, "webkitRelativePath", { value: entry.fullPath.slice(1) });
+      return [file];
+    }
+    const reader = entry.createReader();
+    const inner = [];
+    // 一次最多給 100 個，要讀到沒有為止
+    for (;;) {
+      const part = await new Promise((resolve, reject) => { reader.readEntries(resolve, reject); });
+      if (!part.length) break;
+      inner.push(...part);
+    }
+    return (await Promise.all(inner.map(list))).flat();
+  };
+  const files = [...transfer.files];
+  const entries = [...transfer.items].map((item) => item.webkitGetAsEntry?.()).filter(Boolean);
+  return entries.length ? (await Promise.all(entries.map(list))).flat() : files;
+}
+
+// 檔案拖到畫面上任何地方都可以匯入，也避免瀏覽器離開這一頁去打開檔案
+function watchDrop(onDrop) {
+  const hasFiles = (event) => event.dataTransfer?.types.includes("Files");
+  const mark = (isOver) => $("drop").classList.toggle("over", isOver);
+  addEventListener("dragover", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    mark(true);
+  });
+  addEventListener("dragleave", (event) => { if (!event.relatedTarget) mark(false); });
+  addEventListener("drop", (event) => {
+    if (!hasFiles(event)) return;
+    event.preventDefault();
+    mark(false);
+    if (!document.querySelector("dialog[open]")) onDrop(event.dataTransfer);
+  });
+}
+
 export function startBackup({ guard, toast, onOpened }) {
   $("backup").onclick = guard(async () => {
     $("backup").disabled = true;
@@ -42,16 +83,24 @@ export function startBackup({ guard, toast, onOpened }) {
     }
   });
 
-  const restore = guard(async (event) => {
-    const files = [...event.target.files];
-    event.target.value = "";
+  const openFiles = async (files) => {
     if (!files.length) return;
     toast(t("正在匯入…"));
     const { packs, texts, skipped, locked } = await api.openFiles(files);
     await onOpened({ packs, texts });
     if (locked.length) toast(translateMessage(locked[0]));
     else if (skipped.length) toast(t("有 {0} 個檔案讀不出小說，沒有匯入：{1}", skipped.length, skipped.slice(0, 3).join("、")));
+  };
+  const restore = guard(async (event) => {
+    const files = [...event.target.files];
+    event.target.value = "";
+    await openFiles(files);
   });
+  watchDrop(guard(async (transfer) => {
+    const reading = readDropped(transfer); // 要在事件結束前取出
+    if (location.hash !== "#import") location.hash = "#import";
+    await openFiles(await reading);
+  }));
   // 瀏覽器的選檔視窗一次只能選檔案或只能選資料夾，所以電腦上先問是哪一種。手機不能選資料夾
   const choose = (input) => () => {
     $("restore-dialog").close();

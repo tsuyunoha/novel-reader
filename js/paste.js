@@ -51,7 +51,22 @@ function readToc(page) {
   return [...books.values()].find((book) => book.sure || Object.keys(book.episodes).length >= 3) ?? null;
 }
 
-// 從剪貼簿的內容取出 {url, title, text, toc}。看不出來的欄位是空字串，toc 只有目錄頁才有。
+// 其他網站的目錄頁：網址格式相同的一串連結，最多的那一組就是各話。回傳依順序排好的標題，看不出來時是空的
+function readContents(page) {
+  const groups = new Map();
+  for (const link of page.querySelectorAll("a[href]")) {
+    const href = link.getAttribute("href");
+    const title = link.textContent.replace(/\s+/g, " ").trim();
+    if (!title || !/\d/.test(href)) continue;
+    const shape = href.replace(/[?#].*$/, "").replace(/\d+/g, "0");
+    if (!groups.has(shape)) groups.set(shape, new Map());
+    if (!groups.get(shape).has(href)) groups.get(shape).set(href, title);
+  }
+  const [titles] = [...groups.values()].sort((a, b) => b.size - a.size);
+  return titles?.size >= 3 ? [...titles.values()] : [];
+}
+
+// 從剪貼簿的內容取出 {url, title, text, toc, contents}。看不出來的欄位是空字串，toc 只有「小説家になろう」的目錄頁才有，contents 是其他網站的目錄。
 export function readClipboard(clipboard) {
   const page = new DOMParser().parseFromString(clipboard.getData("text/html"), "text/html");
   const sections = [...page.querySelectorAll(".p-novel__text")];
@@ -60,7 +75,7 @@ export function readClipboard(clipboard) {
     const url = plain ? findUrl(page, plain) : "";
     if (url) return { url, title: plain.title, text: plain.text, toc: null };
     const text = page.querySelector("ruby") ? toText(page.body) : clipboard.getData("text/plain");
-    return { url: "", title: "", text, toc: readToc(page) };
+    return { url: "", title: "", text, toc: readToc(page), contents: readContents(page) };
   }
   const text = sections.map((section) => {
     const name = section.classList.contains("p-novel__text--preface") ? "【前書き】"

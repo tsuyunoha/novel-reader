@@ -28,6 +28,8 @@
   <button id="toggle-preferences" aria-controls="preferences" aria-expanded="false" aria-label="設定：字型、大小、語言、主題" title="設定"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.3 2h3.4l.5 2.7 1.9.8 2.3-1.6 2.4 2.4-1.6 2.3.8 1.9 2.7.5v3.4l-2.7.5-.8 1.9 1.6 2.3-2.4 2.4-2.3-1.6-1.9.8-.5 2.7h-3.4l-.5-2.7-1.9-.8-2.3 1.6-2.4-2.4 1.6-2.3-.8-1.9L1.3 14.4V11l2.7-.5.8-1.9-1.6-2.3 2.4-2.4 2.3 1.6 1.9-.8zM12 8.7a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z"/></svg></button>
   <div id="books"></div>
   <a class="button" id="sync-alert" href="#backup" hidden>同步沒有完成，按這裡查看</a>
+  <p id="sync-progress" role="status" hidden></p>
+  <button id="sync-pending" hidden></button>
   <a class="button" id="backup-reminder" href="#backup" hidden></a>
   <div id="preferences" hidden>
     <fieldset>
@@ -288,8 +290,11 @@
         <li><strong>現成的小說（txt、epub、umd、jar、mobi、azw3、docx 等）：</strong>一次選的檔案會存成同一部，只要填一次書名。裡面有好幾部時，也可以按一下依小說分開。檔名是亂碼也沒關係。</li>
         <li><strong>之前匯出的檔案（zip）：</strong>會先列出裡面的小說，再選擇要匯入哪幾部。書庫裡原本的譯文都會留著。</li>
       </ul>
-      <button class="primary for-touch" id="restore">選擇檔案（可多選）</button>
-      <button class="primary for-keys" id="restore-any">選擇檔案或資料夾</button>
+      <div class="drop" id="drop">
+        <p class="for-keys">把檔案或資料夾拖到這裡</p>
+        <button class="primary for-touch" id="restore">選擇檔案（可多選）</button>
+        <button class="primary for-keys" id="restore-any">選擇檔案或資料夾</button>
+      </div>
       <input id="restore-file" type="file" multiple hidden>
       <input id="restore-files" type="file" webkitdirectory hidden>
     </section>
@@ -424,7 +429,8 @@
   </div>
   <p id="toc-text"></p>
   <div id="toc-pages" class="page-links"></div>
-  <div id="toc-how">
+  <div id="toc-how" class="drop">
+    <p class="for-keys"><kbd>Ctrl</kbd>+<kbd>V</kbd></p>
     <p class="for-keys">打開目錄頁後按 Ctrl+A、Ctrl+C，回到這個視窗按 Ctrl+V，就會自動更正。</p>
     <p class="for-touch">打開目錄頁後全選、複製，回到這裡按「貼上」，就會自動更正。</p>
     <button type="button" class="primary paste-button for-touch">貼上</button>
@@ -450,6 +456,17 @@
     <button value="md">方便閱讀的文字檔（md）</button>
   </div>
   <div class="row"><button id="export-close">關閉</button></div>
+</dialog>
+
+<dialog id="large-dialog" aria-labelledby="large-title">
+  <h2 id="large-title"></h2>
+  <p>現在下載可能會用掉行動網路的流量。小的修改和閱讀進度已經直接同步，不受影響。</p>
+  <p class="hint" id="large-unknown">iPhone 和 iPad 不會告訴 App 現在是不是 Wi-Fi，所以無法自動等待。可以先按「先不要」，連上 Wi-Fi 後再從左側按一下下載。</p>
+  <div class="export-types">
+    <button class="primary" id="large-now">立即同步</button>
+    <button id="large-wifi">連上 Wi-Fi 時自動同步</button>
+    <button id="large-later">先不要</button>
+  </div>
 </dialog>
 
 <dialog id="restore-dialog" aria-labelledby="restore-title">
