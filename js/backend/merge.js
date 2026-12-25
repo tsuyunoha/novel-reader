@@ -3,7 +3,7 @@
 import * as library from "./library.js";
 import * as store from "./store.js";
 
-const { INFO, GLOSSARY, TOC, TERMS_SAVED } = library;
+const { INFO, GLOSSARY, TOC, VOLUMES, TERMS_SAVED } = library;
 const isChapter = (path) => path.startsWith(`${library.CHAPTERS}/`);
 
 // 三方比對一個值。兩邊都改過時由 resolve 決定
@@ -66,5 +66,8 @@ export function mergeBook(ncode, base, theirs) {
     mergeFields(...info.map(({ fields }) => fields)),
   ));
   library.saveGlossary(ncode, mergeGlossary(...terms, isMineNewer), "");
+  const volumes = choose(base.get(VOLUMES), files.get(VOLUMES), theirs.get(VOLUMES), (mine) => mine);
+  if (volumes !== undefined) store.write(`${folder}/${VOLUMES}`, volumes);
+  else if (files.has(VOLUMES)) store.remove(`${folder}/${VOLUMES}`);
   library.saveToc(ncode, { ...library.parseToc(theirs.get(TOC) ?? ""), ...library.readToc(ncode) });
 }

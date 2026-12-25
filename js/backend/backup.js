@@ -4,14 +4,16 @@
 // 還原時不會覆蓋任何譯文：同一話內容不同時，較新的當主要版本，另一份留成舊版本。
 import { listPictures, PICTURES } from "../pictures.js";
 import { strFromU8, strToU8, zipSync } from "../vendor/fflate.js";
+import { t } from "../i18n.js";
 import * as drafts from "./drafts.js";
 import { readBooks, unzip } from "./ebooks.js";
+import { createEpub } from "./epub.js";
 import { UserError } from "./errors.js";
 import * as fonts from "./fonts.js";
 import * as library from "./library.js";
 import * as pictures from "./pictures.js";
 import * as store from "./store.js";
-import { timeName } from "./text.js";
+import { timeName, timeText } from "./text.js";
 
 const PREFERENCES = "閱讀設定.json";
 const FONTS = "字型";
@@ -24,13 +26,17 @@ const zipTexts = (files) => files.map(([path, text]) => [path, strToU8(text)]);
 
 const packPictures = (files) => files.map(([name, bytes]) => [`${PICTURES}/${name}`, [bytes, { level: 0 }]]);
 
+// type 是 epub（閱讀）、md（修改）或 zip（完整備份，可以再匯入）
 export async function exportBook(ncode, type) {
-  if (type === "md") {
-    const { name, text } = library.exportText(ncode);
-    return { name: `${name}.md`, content: new Blob([text], { type: "text/markdown" }) };
+  const name = library.exportName(ncode);
+  if (type === "md") return { name: `${name}.md`, content: new Blob([library.exportText(ncode)], { type: "text/markdown" }) };
+  if (type === "epub") {
+    const book = library.exportChapters(ncode);
+    const used = await pictures.collect(book.chapters.map(({ lines }) => lines.join("\n")));
+    return { name: `${name}.epub`, content: createEpub({ ...book, pictures: used }) };
   }
-  const { name, files } = library.exportFiles(ncode);
-  return { name: `${name}.zip`, content: zip([...zipTexts(files), ...packPictures(await pictures.collect(files.map(([, text]) => text)))]) };
+  const { files } = library.exportFiles(ncode);
+  return { name: `${name} ${t("備份")} ${timeText().slice(0, 10)}.zip`, content: zip([...zipTexts(files), ...packPictures(await pictures.collect(files.map(([, text]) => text)))]) };
 }
 
 // preferences 是頁面的閱讀設定和讀到的位置

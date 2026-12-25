@@ -31,6 +31,7 @@ const actions = {
   setUrl: inChange(library.setUrl),
   readToc: source.readToc,
   saveToc: inChange(library.saveToc),
+  saveVolumes: inChange(library.saveVolumes),
   async linkBook(book, ncode) {
     if (drafts.isRunning()) throw new UserError("正在翻譯，請等它完成或先暫停，再更換原文。");
     const novel = await source.fetchNovel(ncode);

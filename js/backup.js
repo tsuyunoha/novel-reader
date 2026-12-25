@@ -116,7 +116,8 @@ export function startBackup({ guard, toast, onOpened }) {
   for (const button of $("export-dialog").querySelectorAll("[value]")) {
     button.onclick = guard(async () => {
       $("export-dialog").close();
-      await saveFile(await api.exportBook(exported, button.value));
+      const file = await api.exportBook(exported, button.value);
+      if (await saveFile(file)) toast(t("已匯出成「{0}」。", file.name));
     });
   }
 }

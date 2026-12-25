@@ -4,12 +4,15 @@
 //     小說資訊.md
 //     名詞對照表.md
 //     目錄.md
+//     分卷目錄.md
 //     章節/0001_標題.md
 //     章節/舊版本/0001_舊版_20261223-203000_標題.md
 //
 // 會修改書庫的函式都要在 store.change() 裡呼叫。
 import { siteUrl as bookUrl } from "../links.js";
 import { volumePlace } from "../split.js";
+import { t } from "../i18n.js";
+import { hasVolumes, numberContents } from "../volumes.js";
 import { readPicture, removePictures } from "../pictures.js";
 import { UserError } from "./errors.js";
 import * as store from "./store.js";
@@ -19,6 +22,7 @@ export const ROOT = "書庫";
 export const INFO = "小說資訊.md";
 export const GLOSSARY = "名詞對照表.md";
 export const TOC = "目錄.md";
+export const VOLUMES = "分卷目錄.md";
 export const CHAPTERS = "章節";
 const OLD = "舊版本";
 export const PASTED = "自行貼上";
@@ -248,13 +252,17 @@ function promoteOld(folder) {
 export function moveChapters(ncode, moves) {
   const folder = bookFolder(ncode);
   const toc = readToc(ncode);
+  const listed = new Set(Object.values(toc));
   const now = timeName();
   const items = moves.map((move) => {
     const path = findFile(folder, move.no, move.version);
     const { title, fields, body } = readFile(path);
     if (ncode.startsWith("n")) fields.網址 = chapterUrl(ncode, move.to, title);
     // 使用者填的話數可能有誤，所以留著原文標題和原網頁的話數，之後才能檢查
-    if (!move.manual) fields.原文標題 = toc[move.to] ?? fields.原文標題 ?? "";
+    if (move.isPlace) {
+      // 以前沒有分卷就對照，可能把別篇的標題記成這一篇的原文標題
+      if (!ncode.startsWith("n") && listed.has(fields.原文標題)) fields.原文標題 = "";
+    } else if (!move.manual) fields.原文標題 = toc[move.to] ?? fields.原文標題 ?? "";
     const known = summary(path);
     // 自動排好的話數被改掉之前，先記下目錄上的標題
     if (move.manual && !known.original && !["manual", "keep"].includes(known.sure)) fields.原文標題 = toc[move.no] ?? "";
@@ -337,6 +345,19 @@ export function saveToc(ncode, episodes) {
   for (const [no, title] of Object.entries(episodes)) toc[Number(no)] = title.replace(/[|\r\n]/g, "｜").trim();
   const rows = Object.entries(toc).map(([no, title]) => `| ${no} | ${title} |\n`).join("");
   store.write(`${bookFolder(ncode)}/${TOC}`, `# 目錄\n\n| 話數 | 原文標題 |\n| --- | --- |\n${rows}`);
+}
+
+// 分卷的目錄，回傳 [{no, group, title}]。位置用 js/volumes.js 決定，所以只存卷名和標題
+export const parseVolumes = (text) => numberContents([...text.matchAll(/^\| (.*) \| (.*) \|$/gm)].slice(2).map(([, group, title]) => ({ group, title })));
+
+export const readVolumes = (ncode) => parseVolumes(store.read(`${bookFolder(ncode)}/${VOLUMES}`) ?? "");
+
+// 每次都換成新的，才不會留下已經刪掉的。空的是拿掉
+export function saveVolumes(ncode, contents) {
+  const path = `${bookFolder(ncode)}/${VOLUMES}`;
+  const clean = (text) => text.replace(/[|\r\n]/g, "｜").trim();
+  if (contents.length) store.write(path, `# 分卷目錄\n\n| 卷 | 標題 |\n| --- | --- |\n${contents.map(({ group, title }) => `| ${clean(group)} | ${clean(title)} |\n`).join("")}`);
+  else if (store.has(path)) store.remove(path);
 }
 
 // 名詞對照表
@@ -464,7 +485,36 @@ export function exportText(ncode) {
     const chapter = readFile(path);
     return `\n## ${chapter.title}\n\n${removePictures(chapter.body).replace(/\n{3,}/g, "\n\n").replace(/^## /gm, "### ")}\n`;
   });
-  return { name: folder.slice(ROOT.length + 1), text: formatFields(title, fields) + chapters.join("") };
+  return formatFields(title, fields) + chapters.join("");
+}
+
+// 做成電子書用的內容。group 是分卷的名稱，沒有分卷時是空字串
+export function exportChapters(ncode) {
+  const folder = bookFolder(ncode);
+  const { title, fields } = parseFields(store.read(`${folder}/${INFO}`));
+  const files = chapterFiles(folder).map(({ no, path }) => ({ no, ...readFile(path) }));
+  const isPlaced = hasVolumes(files);
+  const groups = new Map(readVolumes(ncode).map(({ no, group }) => [no, group]));
+  const groupOf = (chapter) => {
+    const place = isPlaced && volumePlace(chapter);
+    return place ? t("第 {0} 卷", place.volume) : isPlaced ? groups.get(chapter.no) ?? "" : "";
+  };
+  return {
+    id: ncode, title, author: fields.作者 ?? "",
+    chapters: files.map((chapter) => ({ title: chapter.title, group: groupOf(chapter), lines: chapter.body.split("\n\n") })),
+  };
+}
+
+// 匯出的檔名：書名和有哪幾卷或哪幾話，例如「書名 第1-25卷」
+export function exportName(ncode) {
+  const folder = bookFolder(ncode);
+  const chapters = chapterFiles(folder).map(({ no, path }) => ({ no, title: summary(path).title }));
+  const volumes = chapters.flatMap((chapter) => volumePlace(chapter)?.volume ?? []);
+  const [first, last] = volumes.length ? [volumes[0], volumes.at(-1)] : [chapters[0]?.no, chapters.at(-1)?.no];
+  const range = first === undefined ? ""
+    : volumes.length ? (first === last ? t("第{0}卷", first) : t("第{0}-{1}卷", first, last))
+    : first === last ? t("第{0}話", first) : t("第{0}-{1}話", first, last);
+  return [safeName(parseFields(store.read(`${folder}/${INFO}`)).title), range].filter(Boolean).join(" ");
 }
 
 // 匯入一本小說，files 是「從書名資料夾開始的路徑 → 文字」。已經有同一本時合併：
@@ -484,6 +534,7 @@ export function importBook(files) {
   mergeTerms(...lists);
   saveGlossary(ncode, lists[0], time > known ? time : known);
   saveToc(ncode, { ...parseToc(files.get(TOC) ?? ""), ...readToc(ncode) });
+  if (files.has(VOLUMES) && !store.has(`${folder}/${VOLUMES}`)) store.write(`${folder}/${VOLUMES}`, files.get(VOLUMES));
 
   const chapters = [...files].filter(([path]) => path.startsWith(`${CHAPTERS}/`)).map(([path, text]) => [path.slice(CHAPTERS.length + 1), text]);
   // 先放目前的版本，再放舊版本

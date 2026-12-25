@@ -126,7 +126,14 @@ function joinVolumes(all) {
 
 // 分成一卷一卷的小說：每一卷從「卷數 × 1000 + 1」開始排，之後不管先匯入哪一卷，順序都正確
 
-const VOLUME_SIZE = 1000;
+export const VOLUME_SIZE = 1000;
+
+// 標題開頭的卷數，回傳 {volume, rest: 卷數後面的文字}；沒有寫時回傳 null
+export function readVolume(line) {
+  const title = line.trim();
+  const match = readHeading(title)?.volume ? title.normalize("NFKC").match(VOLUME) : null;
+  return match && { volume: toNumber(match.slice(1, 5).find(Boolean)), rest: match[5].trim() };
+}
 
 // 這一話是第幾卷的第幾篇，回傳 {volume, index}；不是照卷數排的回傳 null
 export function volumePlace({ no, title }) {

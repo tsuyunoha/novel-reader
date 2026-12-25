@@ -3,6 +3,7 @@ import { t } from "./i18n.js";
 import { $, element } from "./dom.js";
 import { headingNumber, volumePlace } from "./split.js";
 import { matchToc } from "./toc.js";
+import { listItems, placeItems } from "./volumes.js";
 
 const STATUS = { page: "已確認", toc: "已和目錄對照", guess: "依標題推算", volume: "依卷數排列" };
 
@@ -36,7 +37,24 @@ function resolve(items, toc) {
   return matchToc(items.map((item, i) => toChapter(item, item.sure === "manual" && first[i].origin === "guess" ? item.no : undefined)), toc);
 }
 
-const findNumbers = (book, toc) => resolve(book.chapters, toc);
+// 有分卷的目錄時，先照目錄排好各卷的章節，剩下的才依話數決定
+function findNumbers(book, toc) {
+  if (!toc.volumes?.length) return resolve(book.chapters, toc);
+  const { places } = placeItems(book.chapters.map((chapter) => ({ ...chapter, version: null })), toc.volumes);
+  const isLinked = book.id.startsWith("n");
+  const others = isLinked ? resolve(book.chapters.filter((_, i) => !places[i]), toc) : [];
+  return places.map((no, i) => (no ? { no, origin: "volume" } : others.shift() ?? { no: book.chapters[i].no, origin: "volume" }));
+}
+
+// 照分卷的目錄更正。疊在同一話的不同短篇會各自回到自己的位置
+function planVolumes(book, toc) {
+  const items = listItems(book);
+  const { places } = placeItems(items, toc.volumes);
+  const moves = items.flatMap(({ no, version }, i) => (places[i] && places[i] !== no ? [{ no, version, to: places[i], isPlace: true }] : []));
+  const placed = new Set(items.filter((item, i) => item.version === null && places[i]).map(({ no }) => no));
+  const rest = { ...book, chapters: book.chapters.filter(({ no }) => !placed.has(no)) };
+  return book.id.startsWith("n") && rest.chapters.length ? [...moves, ...planMoves(rest, { ...toc, volumes: [] })] : moves;
+}
 
 // 舊版本其實是另一話，只是因為話數錯誤才被當成同一話
 function isOther(chapter, version) {
@@ -46,6 +64,7 @@ function isOther(chapter, version) {
 
 // 要更正的章節，回傳 [{no, version, to}]
 export function planMoves(book, toc) {
+  if (toc.volumes?.length) return planVolumes(book, toc);
   const items = book.chapters.flatMap((chapter) => [
     { ...chapter, version: null },
     ...chapter.versions.filter((version) => isOther(chapter, version)).map((version) => ({ ...version, no: chapter.no, version: version.id })),

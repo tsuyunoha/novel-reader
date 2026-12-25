@@ -1,5 +1,6 @@
 // 讀取剪貼簿，把從小說網頁複製的內容整理成純文字。注音（ruby）會變成「漢字《讀音》」。
 import { t } from "./i18n.js";
+import { readVolume } from "./split.js";
 
 function toText(element) {
   const copy = element.cloneNode(true);
@@ -51,7 +52,8 @@ function readToc(page) {
   return [...books.values()].find((book) => book.sure || Object.keys(book.episodes).length >= 3) ?? null;
 }
 
-// 其他網站的目錄頁：網址格式相同的一串連結，最多的那一組就是各話。回傳依順序排好的標題，看不出來時是空的
+// 其他網站的目錄頁：網址格式相同的一串連結，最多的那一組就是各話。
+// 回傳依順序排好的 [{title, group}]，group 是分卷的標題，沒有分卷時是空字串。看不出來時是空的
 function readContents(page) {
   const groups = new Map();
   for (const link of page.querySelectorAll("a[href]")) {
@@ -60,10 +62,40 @@ function readContents(page) {
     if (!title || !/\d/.test(href)) continue;
     const shape = href.replace(/[?#].*$/, "").replace(/\d+/g, "0");
     if (!groups.has(shape)) groups.set(shape, new Map());
-    if (!groups.get(shape).has(href)) groups.get(shape).set(href, title);
+    if (!groups.get(shape).has(href)) groups.get(shape).set(href, { link, title });
   }
-  const [titles] = [...groups.values()].sort((a, b) => b.size - a.size);
-  return titles?.size >= 3 ? [...titles.values()] : [];
+  const [links] = [...groups.values()].sort((a, b) => b.size - a.size);
+  return links?.size >= 3 ? addVolumes(page, [...links.values()]) : [];
+}
+
+// 找出每一話上面的分卷標題，例如「第十五卷」「EX 短篇集」。短篇集沒有寫卷數，但和「第十五卷」用的是同一種格子
+function addVolumes(page, links) {
+  const chapters = new Map(links.map((item) => [item.link, item]));
+  const isChapter = (node) => chapters.has(node.closest("a"));
+  const found = []; // 依網頁的順序：各話，以及不是章節連結的文字
+  const walker = page.createTreeWalker(page.body, NodeFilter.SHOW_TEXT);
+  let last = null;
+  while (walker.nextNode()) {
+    const { textContent, parentElement: parent } = walker.currentNode;
+    if (!textContent.trim() || parent.closest("script, style")) continue;
+    if (isChapter(parent)) {
+      const item = chapters.get(parent.closest("a"));
+      if (found.at(-1) !== item) found.push(item);
+      continue;
+    }
+    let box = parent.closest("td, th, li, dt, dd, h1, h2, h3, h4, h5, h6, p, div") ?? parent;
+    if ([...box.querySelectorAll("a")].some(isChapter)) box = parent;
+    if (box === last || [...box.querySelectorAll("a")].some(isChapter)) continue;
+    last = box;
+    found.push({ heading: box.textContent.replace(/\s+/g, " ").trim(), look: `${box.tagName}/${box.className}/${box.getAttribute("colspan") ?? ""}` });
+  }
+  const looks = new Set(found.filter(({ heading }) => heading && readVolume(heading)).map(({ look }) => look));
+  let group = "";
+  return found.flatMap(({ heading, look, title }) => {
+    if (title !== undefined) return [{ title, group }];
+    if (looks.has(look) && heading.length <= 60) group = heading;
+    return [];
+  });
 }
 
 // 從剪貼簿的內容取出 {url, title, text, toc, contents}。看不出來的欄位是空字串，toc 只有「小説家になろう」的目錄頁才有，contents 是其他網站的目錄。

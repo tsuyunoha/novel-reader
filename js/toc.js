@@ -143,8 +143,8 @@ function matchEpisodes(chapters, { episodes, serial, total }) {
   const used = new Map();
   const add = (no, i) => used.set(no, [...(used.get(no) ?? []), i]);
   result.forEach(({ no }, i) => { if (isSure[i]) add(no, i); });
-  const isSame = (i, k) => (numbers[i] === null && numbers[k] === null ? isSure[k] || normalize(chapters[i].title) === normalize(chapters[k].title) : numbers[i] === numbers[k]);
-  // 目錄上寫的是另一話的位置也不能用
+  const isSame = (i, k) => (numbers[i] === null && numbers[k] === null ? (Boolean(total) && isSure[k]) || normalize(chapters[i].title) === normalize(chapters[k].title) : numbers[i] === numbers[k]);
+  // 目錄上寫的是另一話的位置也不能用。其他網站的目錄和書庫是同一種語言，標題不同就是不同的內容
   const isFree = (no, i) => (used.get(no) ?? []).every((k) => isSame(i, k))
     && [null, chapters[i].number].includes(headingNumber(episodes[no] ?? ""));
   result.forEach((item, i) => {

@@ -3,6 +3,7 @@ import { t } from "./i18n.js";
 import { element } from "./dom.js";
 import { placeUnnumbered, placeVolumes, volumePlace } from "./split.js";
 import { matchToc, neededPages, pageLinks } from "./toc.js";
+import { hasVolumes, isExtra } from "./volumes.js";
 
 const ORIGINS = { page: "已確認", toc: "已和目錄對照", manual: "自己填的", guess: "依標題推算" };
 
@@ -129,10 +130,10 @@ export function createBatch({ onSave, onDiscard, target: chooser = null }) {
       main.status.replaceChildren(...parts.flatMap((part, i) => (i ? ["\n", part] : [part])));
       main.status.className = problem ? "problem" : "";
       const original = book.toc.episodes[no];
-      main.original.textContent = original ? t("原網站第 {0} 話：{1}", no, original) : main.chapter.original ? t("原文標題：{0}", main.chapter.original) : "";
+      main.original.textContent = original ? (place || book.toc.volumes?.length ? original : t("原網站第 {0} 話：{1}", no, original)) : main.chapter.original ? t("原文標題：{0}", main.chapter.original) : "";
     }
     const saving = groups.filter(willSave);
-    const gaps = missing(groups.filter(({ main }) => main.check.checked && isValid(numberOf(main)) && !volumePlace({ no: numberOf(main), title: main.title.value })).map(({ main }) => numberOf(main)));
+    const gaps = missing(groups.filter(({ main }) => main.check.checked && isValid(numberOf(main)) && !volumePlace({ no: numberOf(main), title: main.title.value }) && !(hasVolumes(book.saved) && isExtra({ no: numberOf(main), title: main.title.value }))).map(({ main }) => numberOf(main)));
     const checked = groups.filter(({ main }) => main.check.checked).length;
     $("all").checked = groups.length > 0 && checked === groups.length;
     $("all").indeterminate = checked > 0 && checked < groups.length;

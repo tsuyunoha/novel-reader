@@ -16,9 +16,11 @@ import { readClipboard, watchPaste } from "./paste.js";
 import { contentsUrl, ncodeOf, siteUrl } from "./links.js";
 import { readPicture } from "./pictures.js";
 import { showPreferences, startPreferences } from "./preferences.js";
-import { parseChapters, readFiles, volumePlace } from "./split.js";
+import { parseChapters, readFiles, VOLUME_SIZE, volumePlace } from "./split.js";
 import { startSync } from "./sync.js";
 import { countContents, neededPages, pageLinks } from "./toc.js";
+import { languageOf } from "./detect.js";
+import { fitsBook, hasVolumes, isExtra, numberContents, placeLabel } from "./volumes.js";
 import { startSwipe } from "./swipe.js";
 import { showUsage, startUsage } from "./usage.js";
 
@@ -95,11 +97,8 @@ async function refresh() {
   shownBook = readingBook;
   $("books").replaceChildren(...state.books.map((book) => {
     const volumes = Map.groupBy(book.chapters, (chapter) => volumePlace(chapter)?.volume);
-    const labelOf = (chapter) => {
-      const place = volumePlace(chapter);
-      if (!place) return chapter.no;
-      return volumes.get(place.volume).length > 1 ? `${place.volume}-${place.index}` : place.volume;
-    };
+    const isPlaced = hasVolumes(book.chapters);
+    const labelOf = (chapter) => (isPlaced ? placeLabel(chapter, volumes.get(volumePlace(chapter)?.volume).length < 2) : chapter.no);
     const list = book.chapters.map((chapter) => {
       const link = element("a", { className: "chapter", href: `#${book.id}/${chapter.no}` },
         element("span", { className: "chapter-no", textContent: labelOf(chapter) }), element("span", { textContent: chapter.title }),
@@ -179,15 +178,6 @@ function showVersions(id, no, chapter, version) {
   $("delete-version").onclick = change("delete", t("已刪除舊版本。"));
 }
 
-// 內文是哪一種語言，換行和字型才會正確。中文裡可能夾著假名，所以要有一定的比例才算
-function languageOf(text) {
-  const letters = text.match(/\p{L}/gu)?.length ?? 0;
-  const has = (pattern) => (text.match(pattern)?.length ?? 0) > letters * 0.15;
-  if (has(/\p{Script=Hangul}/gu)) return "ko";
-  if (has(/[\p{Script=Hiragana}\p{Script=Katakana}]/gu)) return "ja";
-  return has(/\p{Script=Han}/gu) ? "zh-Hant" : "";
-}
-
 // 圖片的位置先依尺寸留好，讀取完成時內文才不會跳動
 function createPicture({ name, width, height }) {
   const node = element("figure", {}, element("img", { alt: t("插圖") }));
@@ -247,7 +237,7 @@ async function showChapter(id, no, version = "") {
     $(name).hidden = !target;
     if (target) $(name).href = `#${id}/${target.no}`;
   }
-  const hasNumber = chapter.title.startsWith("第") || volumePlace({ no, title: chapter.title });
+  const hasNumber = chapter.title.startsWith("第") || (hasVolumes(book.chapters) && (no > VOLUME_SIZE || isExtra({ no, title: chapter.title })));
   $("where").replaceChildren(book.title, "\n", hasNumber ? "" : t("第 {0} 話", no), hasNumber ? "" : "　", chapter.title);
   hideWhere();
 }
@@ -435,11 +425,19 @@ $("toc-close").onclick = $("toc-manual").onclick = () => $("toc-dialog").close()
 // 貼上的只有一行網址
 const isUrl = (text) => /^https?:\/\/\S+$/.test(text.trim());
 
+// 書庫和貼上的目錄都分成一卷一卷，就照目錄排各卷
+const hasVolumeContents = (id, contents) => hasVolumes(findBook(id).chapters) && numberContents(contents).length > 0;
+// 「成為小說家吧」的小說用原網站的話數，只有分卷的目錄能用
+const canUseContents = (id, contents) => contents?.length > 0 && (!id.startsWith("n") || hasVolumeContents(id, contents));
+
 // 貼上其他網站的目錄頁
-async function pasteContents(id, titles) {
-  const episodes = countContents(titles, findBook(id).chapters);
-  if (!episodes) throw new Error(t("這個目錄和書庫裡的章節對不上，請確認是同一部小說。"));
-  await api.saveToc(id, episodes);
+async function pasteContents(id, contents) {
+  const book = findBook(id);
+  const isVolumes = hasVolumeContents(id, contents);
+  const episodes = isVolumes ? null : countContents(contents.map(({ title }) => title), book.chapters);
+  if (isVolumes ? !fitsBook(book, numberContents(contents)) : !episodes) throw new Error(t("這個目錄和書庫裡的章節對不上，請確認是同一部小說。"));
+  await api.saveVolumes(id, isVolumes ? contents : []);
+  if (!isVolumes) await api.saveToc(id, episodes);
   const fixed = await fixNumbers(id);
   $("toc-dialog").close();
   await route();
@@ -450,7 +448,7 @@ async function pasteContents(id, titles) {
 async function pasteInDialog(clipboard) {
   try {
     const { toc, text, contents } = readClipboard(await clipboard);
-    if (!toc && contents?.length && !$("toc-dialog").dataset.book.startsWith("n")) return await pasteContents($("toc-dialog").dataset.book, contents);
+    if (!toc && canUseContents($("toc-dialog").dataset.book, contents)) return await pasteContents($("toc-dialog").dataset.book, contents);
     if (!toc && isUrl(text) && !ncodeOf(text.trim())) {
       await saveUrl($("toc-dialog").dataset.book, text.trim());
       return $("toc-dialog").close();
@@ -538,7 +536,7 @@ watchPaste(guard(async (clipboard) => {
   if ($("toc-dialog").open) return pasteInDialog(clipboard);
   const chapter = readClipboard(await clipboard);
   if (chapter.toc) return pasteToc(chapter.toc);
-  if (!$("view-numbers").hidden && chapter.contents?.length && !numbersBook().startsWith("n")) return pasteContents(numbersBook(), chapter.contents);
+  if (!$("view-numbers").hidden && canUseContents(numbersBook(), chapter.contents)) return pasteContents(numbersBook(), chapter.contents);
   if (!$("view-numbers").hidden) return checkUrl(chapter.text.trim());
   if (isUrl(chapter.text)) {
     const ncode = ncodeOf(chapter.text.trim());
@@ -560,7 +558,7 @@ function showNext(items, titles) {
   showManageLink();
   const books = new Map();
   const add = (id, no) => { if (id.startsWith("n") && no) books.set(id, Math.max(books.get(id) ?? 0, no)); };
-  for (const { id, chapters } of [...state.books].sort((a, b) => (b.id === lastBook) - (a.id === lastBook))) add(id, chapters.findLast((chapter) => !volumePlace(chapter))?.no);
+  for (const { id, chapters } of [...state.books].sort((a, b) => (b.id === lastBook) - (a.id === lastBook))) add(id, chapters.findLast((chapter) => !volumePlace(chapter) && !(hasVolumes(chapters) && isExtra(chapter)))?.no);
   for (const { book, no } of items) add(book, no);
   $("next-originals").hidden = !books.size;
   $("next-originals").querySelector("div").replaceChildren(...[...books].slice(0, 3).map(([id, no]) => element("a", {
