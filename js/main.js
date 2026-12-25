@@ -53,6 +53,7 @@ function say(text, isError = false, detail = "") {
 
 $("support").hidden = !SUPPORT_URL;
 $("support-link").href = SUPPORT_URL;
+for (const link of document.querySelectorAll("#view-about a")) link.onclick = askLeave;
 $("close-message").onclick = () => say("");
 $("copy-url").onclick = async () => {
   await navigator.clipboard.writeText($("download-url").href);
@@ -344,9 +345,9 @@ async function checkUrl(url) {
   await refreshNumbers(id, true);
 }
 
-// 打開原網站之前先問，避免不小心按到就離開 App
+// 打開外面的網頁之前先問，避免不小心按到就離開 App
 function askLeave(event) {
-  if (!confirm(t("要離開閱讀器，用瀏覽器打開原網站嗎？\n{0}", event.currentTarget.hostname))) event.preventDefault();
+  if (!confirm(t("要離開閱讀器，用瀏覽器打開網頁嗎？\n{0}", event.currentTarget.hostname))) event.preventDefault();
 }
 
 // 存入來源網址，回傳有沒有改變

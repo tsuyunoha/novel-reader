@@ -579,7 +579,7 @@ export default {
   "來源網址（小說目錄頁）": "Source URL (the novel's contents page)",
   "任何網站的網址都可以，貼上就會存起來，想更換時直接改成別的網址。常見的小說網站貼上章節的網址，也會自動換成目錄頁。想照原網站的順序排時，按「一鍵刷新話數」，再貼上目錄頁。": "Any website works. The URL is saved as soon as you paste it; to change it, just replace it. On common novel sites, a chapter URL is switched to the contents page automatically. To follow the order on the original site, press “Refresh all numbers”, then paste the contents page.",
   "也可以自己修改話數。譯文和舊版本會一起移動。兩話改成相同的話數時會合併，較新的當主要版本，另一份可以在閱讀時切換。": "You can also edit the numbers yourself. Translations and older versions move together. If two chapters get the same number they are merged: the newer one becomes the main version, and you can switch to the other while reading.",
-  "要離開閱讀器，用瀏覽器打開原網站嗎？\n{0}": "Leave the reader and open the original site in your browser?\n{0}",
+  "要離開閱讀器，用瀏覽器打開網頁嗎？\n{0}": "Leave the reader and open this page in your browser?\n{0}",
   "來源 ↗": "Source ↗",
   "設定來源": "Set source",
   "還沒有設定來源網址": "The source URL isn't set yet",

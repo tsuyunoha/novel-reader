@@ -32,7 +32,8 @@ function remember(text, again) {
   if (made.size > LIMIT) made.delete(made.keys().next().value);
   return text;
 }
-const renew = (value) => (typeof value === "string" ? made.get(value)?.() ?? value : value);
+// 純數字不換：英文的「34」可能是「34 字」，但填進句子的 34 也可能是時間
+const renew = (value) => (typeof value === "string" && /\D/.test(value) ? made.get(value)?.() ?? value : value);
 
 const fill = (text, values) => text.replace(/\{(\d)\}/g, (_, i) => values[i]);
 export function t(text, ...values) {
