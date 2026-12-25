@@ -32,10 +32,9 @@ export async function showShare(title, create) {
   try {
     const { content } = await create();
     if (!isOpen) return;
-    $("share-status").textContent = t("正在上傳 {0} MB，請先不要關閉", (content.size / 1_000_000).toFixed(1));
-    const commit = await api.uploadShare(content);
+    const shared = await api.uploadShare(content, (done, total) => { if (isOpen) $("share-status").textContent = t("正在上傳 {0}/{1} MB，請先不要關閉", done, total); });
     const draw = async () => {
-      const code = await drawCode(new URL(`./${MARK}${await api.linkShare(commit)}`, document.baseURI).href);
+      const code = await drawCode(new URL(`./${MARK}${await api.linkShare(shared)}`, document.baseURI).href, "L");
       if (isOpen) $("share-qr").replaceChildren(code);
     };
     await draw();
@@ -55,14 +54,35 @@ export async function showShare(title, create) {
   }
 }
 
+// 下載時顯示進度，關閉視窗就中斷
+async function download(path) {
+  const dialog = $("share-dialog");
+  const controller = new AbortController();
+  $("share-title").textContent = t("正在下載分享的小說…");
+  $("share-status").textContent = "";
+  $("share-status").hidden = false;
+  $("share-code").hidden = true;
+  dialog.onclose = () => controller.abort();
+  $("share-close").onclick = () => dialog.close();
+  dialog.showModal();
+  try {
+    return await api.downloadShare(path, {
+      signal: controller.signal,
+      confirmLarge: (size) => !isTouch || confirm(t("要下載 {0} MB，可能會用掉行動網路的流量。現在下載嗎？", size)),
+      onProgress: (done, total) => { $("share-status").textContent = `${done}/${total} MB`; },
+    });
+  } finally {
+    dialog.close();
+  }
+}
+
 // openFiles 打開檔案並顯示要匯入哪些小說
-export function startShare({ guard, toast, go, openFiles }) {
+export function startShare({ guard, go, openFiles }) {
   const receive = async (path) => {
     // iPhone 的瀏覽器和主畫面的 App 書庫是分開的
     if (isIos && !isApp && !confirm(t("已經安裝 App 的話，請按「取消」，改從主畫面打開 App，到「匯入小說」按「掃描 QR 碼匯入」，小說才會存進 App。要直接存在這個瀏覽器嗎？"))) return;
     await go("#import");
-    toast(t("正在下載分享的小說…"));
-    const content = await api.downloadShare(path, (size) => !isTouch || confirm(t("要下載 {0} MB，可能會用掉行動網路的流量。現在下載嗎？", size)));
+    const content = await download(path);
     if (content) await openFiles([new File([content], t("掃描 QR 碼收到的小說"))]);
   };
   $("import-scan").onclick = guard(async () => {

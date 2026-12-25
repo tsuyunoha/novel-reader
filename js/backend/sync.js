@@ -62,11 +62,11 @@ export const disconnect = () => store.change(() => {
 });
 
 // 用 QR 碼分享
-const withConnection = (action) => async (value) => {
+const withConnection = (action) => async (...values) => {
   const connection = store.readJson(CONNECTION);
   if (!connection) throw new UserError("用 QR 碼分享要先綁定 GitHub 帳號，檔案才有地方暫放。");
   try {
-    return await action(connection, value);
+    return await action(connection, ...values);
   } catch (error) {
     if (error instanceof NetworkError && !error.status) throw new UserError("上傳失敗，請確認網路後再試一次。");
     throw explain(error);

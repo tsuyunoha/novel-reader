@@ -196,15 +196,19 @@ export async function commitBytes(connection, parent, added, removed, message) {
 
 // 用 QR 碼分享的檔案
 
-const SHARED = "share.zip";
 const SHARED_BRANCH = "share"; // 和書庫分開。每次都換掉前一次的，不會越存越多
 const SHARED_TIMEOUT = 600_000;
 
-export async function putShared(connection, bytes) {
-  const { repo } = connection;
+// 回傳內容的 SHA-1
+export async function putBlob(connection, bytes) {
   await readHead(connection); // 剛建立的倉庫是空的，要先有第一個提交
-  const { sha: blob } = await call(connection, `/repos/${repo}/git/blobs`, { method: "POST", body: { content: toBase64(bytes), encoding: "base64" }, timeout: SHARED_TIMEOUT });
-  const { sha: tree } = await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { tree: [{ path: SHARED, mode: "100644", type: "blob", sha: blob }] } });
+  return (await call(connection, `/repos/${connection.repo}/git/blobs`, { method: "POST", body: { content: toBase64(bytes), encoding: "base64" }, timeout: SHARED_TIMEOUT })).sha;
+}
+
+// files 是 [檔名, SHA-1]
+export async function putShared(connection, files) {
+  const { repo } = connection;
+  const { sha: tree } = await call(connection, `/repos/${repo}/git/trees`, { method: "POST", body: { tree: files.map(([path, sha]) => ({ path, mode: "100644", type: "blob", sha })) } });
   const { sha } = await call(connection, `/repos/${repo}/git/commits`, { method: "POST", body: { message: "用 QR 碼分享", tree, parents: [] } });
   try {
     await call(connection, `/repos/${repo}/git/refs/heads/${SHARED_BRANCH}`, { method: "PATCH", body: { sha, force: true } });
@@ -216,4 +220,4 @@ export async function putShared(connection, bytes) {
 }
 
 // 不用鑰匙就能下載的網址，GitHub 過幾分鐘就會讓它失效
-export const sharedUrl = async (connection, commit) => (await call(connection, `/repos/${connection.repo}/contents/${SHARED}?ref=${commit}`, { accept: "application/vnd.github.object+json" })).download_url;
+export const sharedUrl = async (connection, commit, name) => (await call(connection, `/repos/${connection.repo}/contents/${name}?ref=${commit}`, { accept: "application/vnd.github.object+json" })).download_url;

@@ -6,9 +6,10 @@ export const KEY_PREFIX = "novel-reader:"; // 用來確認拍到的是同步的�
 const CAMERA_VIEWS = [[.5, 900], [1, 1300], [.3, 900], [.5, 1300]];
 const PHOTO_VIEWS = [[1, 900], [1, 1500], [.5, 900], [.5, 1500], [.3, 900], [1, 600]];
 
-export async function drawCode(text) {
+// level 是容錯的程度，內容很長時用 L，格子才不會太小
+export async function drawCode(text, level = "M") {
   const { default: qrcode } = await import("./vendor/qrcode.js");
-  const code = qrcode(0, "M");
+  const code = qrcode(0, level);
   code.addData(text);
   code.make();
   const box = element("div");

@@ -1014,5 +1014,5 @@ await guard(async () => {
   toast(describeMoves(moves));
 })();
 await startSync({ guard, say, toast, onChange: showSynced, onDownload: guard(refresh), onConnect: showConnected });
-receiveShare = startShare({ guard, toast, go: async (hash) => { setNav(false); await go(hash); }, openFiles });
+receiveShare = startShare({ guard, go: async (hash) => { setNav(false); await go(hash); }, openFiles });
 await receiveShare();

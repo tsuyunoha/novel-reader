@@ -370,7 +370,7 @@ export default {
   "用 QR 碼分享《{0}》": "Share “{0}” by QR code",
   "用 QR 碼匯入全部小說": "Import all novels by QR code",
   "正在準備檔案…": "Preparing the file…",
-  "正在上傳 {0} MB，請先不要關閉": "Uploading {0} MB. Please keep this open",
+  "正在上傳 {0}/{1} MB，請先不要關閉": "Uploading {0}/{1} MB. Please keep this open",
   "<strong>已經有 App：</strong>打開 App，到「匯入小說」按「掃描 QR 碼匯入」。": "<strong>Already have the app:</strong> open it, go to “Import novels” and tap “Scan a QR code to import”.",
   "<strong>還沒有 App：</strong>用手機的相機掃描，會打開網頁並匯入。": "<strong>Don't have the app:</strong> scan with the phone's camera. The web page opens and imports it.",
   "掃描到的人都能下載，也會看到您的 GitHub 名稱。關閉後，QR 碼過幾分鐘就會失效。": "Anyone who scans this can download it and will see your GitHub name. The QR code expires a few minutes after you close this.",
