@@ -1,9 +1,9 @@
 // 把程式存在裝置上，沒有網路時也能打開。書庫存在 IndexedDB，和這裡無關。
 // VERSION 和 FILES（檔案和內容的 SHA-256 開頭）由 build.py 填入，任何檔案有改變時 VERSION 就會不同
-const VERSION = "912595160be2";
+const VERSION = "509199ff3722";
 const FILES = {
-  "./": "6099757f67a1ecda",
-  "css/device.css": "c4db4d23c453b7a6",
+  "./": "eda817d8f6c9160a",
+  "css/device.css": "0f192fe11db755b8",
   "css/fonts.css": "6ef55a5e3d8ee1c8",
   "css/layout.css": "18afc3d47d493998",
   "css/preferences.css": "939f2791bb7e93c5",
@@ -76,7 +76,7 @@ const FILES = {
   "js/scan.js": "c8c48495d0441c21",
   "js/split.js": "682c01b21d97a70f",
   "js/swipe.js": "78fbf423a04f630c",
-  "js/sync.js": "b88c9b29c4d6e368",
+  "js/sync.js": "e84f7629408c7e47",
   "js/toc.js": "85080cbbcf741021",
   "js/usage.js": "478c80215533a7da",
   "js/vendor/fflate.js": "4688cd311a5f962f",

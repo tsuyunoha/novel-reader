@@ -234,7 +234,10 @@
 
   <section id="view-backup" hidden>
     <section class="card">
-      <h2 id="sync-title">綁定 GitHub 帳號</h2>
+      <div id="sync-head">
+        <h2 id="sync-title">綁定 GitHub 帳號</h2>
+        <p id="sync-status" role="status" hidden></p>
+      </div>
       <div id="sync-off">
         <p>設定一次免費的 GitHub 鑰匙，小說就會自動備份到雲端，電腦和手機也會自動同步。在電腦看到一半，拿起手機就能接著看。</p>
         <p class="warn"><strong>還沒綁定時，小說只存在這台裝置。</strong>清除瀏覽資料、移除 App 或換手機，小說就會不見。綁定之後，GitHub 會多存一份，換裝置也能拿回來。</p>
@@ -263,9 +266,8 @@
         </details>
       </div>
       <div id="sync-on" hidden>
-        <p id="sync-status" role="status"></p>
-        <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">解除綁定</button></div>
-        <p class="hint">解除綁定後，雲端的資料不會被刪除。</p>
+        <p id="sync-failure" class="warn" role="alert" hidden></p>
+        <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><div id="sync-leave"><button id="sync-stop">解除綁定</button><p class="hint">解除綁定後，雲端的資料不會被刪除。</p></div></div>
         <div class="box" id="sync-code" hidden>
           <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「綁定與匯出」按「掃描 QR 碼連接」。</p>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>

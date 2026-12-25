@@ -78,6 +78,14 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #sync-setup li p { margin: 0; }
 #sync-setup li ol { margin: .5rem 0; list-style: lower-alpha; }
 #sync-setup li li { margin: .4rem 0; }
+#sync-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; margin-bottom: .75rem; }
+#sync-head h2 { margin: 0; }
+#sync-status { min-height: 1.6rem; margin: 0 0 0 auto; color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+#sync-status.synced::after { content: "✓"; margin-left: .4rem; color: var(--accent); font-size: 1.2rem; font-weight: 700; line-height: 1; }
+#sync-on > .row { margin-top: 0; }
+#sync-leave { display: flex; flex: 1 1 18rem; align-items: center; gap: .75rem; }
+#sync-leave p { margin: 0; }
+#sync-stop { flex: none; border-color: color-mix(in srgb, var(--error) 30%, var(--paper)); background: color-mix(in srgb, var(--error) 13%, var(--paper)); color: var(--error); }
 #sync-form { align-items: center; }
 #sync-form > .primary { margin: 0; }
 #sync-token { flex: 1; min-width: 10rem; margin: 0; }
@@ -91,6 +99,7 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
   .card { padding: 1rem 1.1rem 1.25rem; }
   main { padding-inline: calc(1.1rem + env(safe-area-inset-left)) calc(1.1rem + env(safe-area-inset-right)); }
   #toggle-nav.away { opacity: 0; visibility: hidden; }
+  #sync-status { flex: 1 0 100%; text-align: right; } /* 固定在下一行，同步時版面才不會跳動 */
   .drop { padding: 1.5rem 1rem; }
   .tabs { column-gap: 1.1rem; }
   :root[lang="zh-Hant"] .tabs { display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; }

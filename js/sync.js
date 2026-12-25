@@ -69,7 +69,13 @@ function show() {
   $("sync-pending").textContent = t("還有 {0} MB 沒有下載，按這裡選擇", toMegabytes(pending));
   if (!isSyncing()) $("sync-code").hidden = true;
   const time = connection?.time && new Date(connection.time).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
-  $("sync-status").textContent = running ? t("正在同步…") : failure || (time ? t("已同步，上次確認是 {0}。", time) : t("還沒有同步過。"));
+  const isSynced = Boolean(time) && !running && !failure;
+  $("sync-status").hidden = !isSyncing() || (Boolean(failure) && !running);
+  $("sync-status").textContent = running ? t("正在同步…") : time || t("還沒有同步過。");
+  $("sync-status").classList.toggle("synced", isSynced); // 時間右邊的綠色勾勾
+  $("sync-status").title = isSynced ? t("已同步，上次確認是 {0}。", time) : "";
+  $("sync-failure").hidden = !failure;
+  $("sync-failure").textContent = failure;
   showProgress();
 }
 
