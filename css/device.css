@@ -81,6 +81,7 @@ main { overflow-x: hidden; } /* 換頁的動畫會超出畫面 */
 #sync-form { align-items: center; }
 #sync-form > .primary { margin: 0; }
 #sync-token { flex: 1; min-width: 10rem; margin: 0; }
+#sync-secret { margin-bottom: .6rem; color: var(--error); font-size: .9rem; }
 #sync-qr { width: min(26rem, 100%); padding: 2.25rem; border-radius: 1rem; background: #fff; }
 #sync-qr svg { display: block; width: 100%; height: auto; }
 #scan-video { display: block; width: 100%; height: min(60dvh, 32rem); border-radius: .75rem; background: #000; object-fit: cover; }

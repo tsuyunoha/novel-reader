@@ -264,11 +264,11 @@
       <div id="sync-on" hidden>
         <p id="sync-status" role="status"></p>
         <div class="row"><button class="primary" id="sync-now">立刻同步</button><button id="sync-share">連接另一台裝置</button><button id="sync-stop">停止同步</button></div>
-        <div id="sync-code" hidden>
+        <div class="box" id="sync-code" hidden>
           <p>手機：先<button id="sync-install">安裝 App</button>，從主畫面打開後，到「同步與匯出」按「掃描 QR 碼連接」。</p>
-          <div id="sync-qr"></div>
           <p>另一台電腦：<button id="sync-copy">複製鑰匙</button> 再貼到那一台「新手教學」的第 3 步。</p>
-          <p class="hint">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
+          <p id="sync-secret">QR 碼裡有您的 GitHub 鑰匙，不要截圖傳給別人。</p>
+          <div id="sync-qr"></div>
         </div>
       </div>
       <p class="promise"><strong>您的資料只屬於您。</strong>這個 App 沒有自己的伺服器，資料是去中心化的：每個人的小說都存在自己的裝置，和自己的 GitHub 私人倉庫。開發者看不到，也拿不到。翻譯時，原文會直接傳給您選的 AI。</p>
